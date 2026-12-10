@@ -138,9 +138,19 @@ class PDF extends FPDF
         return $this->w;
     }
 
+    function GetUsablePageWidth()
+    {
+        return $this->w - $this->lMargin - $this->rMargin;
+    }
+
     function GetPageHeight()
     {
         return $this->h;
+    }
+
+    function SetCellMargin(float $margin): void
+    {
+        $this->cMargin = $margin;
     }
 
     function GetOrientation()

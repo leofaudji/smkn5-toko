@@ -33,6 +33,7 @@ try {
 
     // Tambahkan Laba Bersih sebagai item pertama di aktivitas operasi
     if ($raw_data['laba_bersih'] != 0) {
+        $arus_kas_operasi['total'] += (float)$raw_data['laba_bersih'];
         $add_detail($arus_kas_operasi['details'], 'Laba Bersih', $raw_data['laba_bersih']);
     }
 
@@ -53,9 +54,9 @@ try {
         }
     }
 
-    $kenaikan_penurunan_kas = $arus_kas_operasi['total'] + $arus_kas_investasi['total'] + $arus_kas_pendanaan['total'];
     $saldo_kas_awal = $raw_data['saldo_kas_awal'];
-    $saldo_kas_akhir_terhitung = $saldo_kas_awal + $kenaikan_penurunan_kas;
+    $saldo_kas_akhir_terhitung = $raw_data['saldo_kas_akhir'];
+    $kenaikan_penurunan_kas = $saldo_kas_akhir_terhitung - $saldo_kas_awal;
 
     $response = [
         'status' => 'success',

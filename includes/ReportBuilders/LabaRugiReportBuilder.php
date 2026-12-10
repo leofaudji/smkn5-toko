@@ -32,9 +32,7 @@ class LabaRugiReportBuilder implements ReportBuilderInterface
         }
         $this->pdf->report_period = $period_text;
 
-        // Gunakan orientasi Landscape untuk perbandingan
-        $page_orientation = $is_comparison ? 'L' : 'P';
-        $this->pdf->AddPage($page_orientation);
+        $this->pdf->AddPage('P');
 
         // fetchData sekarang akan menangani pengambilan data utama dan pembanding
         $repo = new LaporanRepository($this->conn);
@@ -53,104 +51,199 @@ class LabaRugiReportBuilder implements ReportBuilderInterface
         $current = $data['current'];
         $previous = $data['previous'];
         $is_comparison = !!$previous;
-
-        $w_desc = $is_comparison ? 120 : 100; // Lebar kolom deskripsi
-        $w_val = $is_comparison ? 65 : 90;   // Lebar kolom nilai
-        $w_change = $is_comparison ? 25 : 0;  // Lebar kolom perubahan (%)
-
-        // Menggunakan array PHP, bukan Map JavaScript
-        $all_accounts = [];
-        $combined_list = array_merge(
-            $current['pendapatan'], 
-            $current['beban'], 
-            $previous ? $previous['pendapatan'] : [], 
-            $previous ? $previous['beban'] : []
-        );
-
-        foreach ($combined_list as $acc) {
-            if (!isset($all_accounts[$acc['id']])) {
-                $all_accounts[$acc['id']] = ['id' => $acc['id'], 'nama_akun' => $acc['nama_akun'], 'tipe_akun' => $acc['tipe_akun']];
-            }
-        }
-
-        $find_total = function($period_data, $id) {
-            $all_period_accounts = array_merge($period_data['pendapatan'], $period_data['beban']);
-            foreach ($all_period_accounts as $acc) {
-                if ($acc['id'] == $id) return $acc['total'];
-            }
-            return 0;
-        };
-
-        $calculate_change_pdf = function($current_val, $prev_val) {
-            if ($prev_val == 0) return $current_val > 0 ? 'Baru' : '-';
-            $change = (($current_val - $prev_val) / abs($prev_val)) * 100;
+        $calculate_change = function ($currentValue, $previousValue) {
+            if ($previousValue == 0) return $currentValue > 0 ? 'Baru' : '-';
+            $change = (($currentValue - $previousValue) / abs($previousValue)) * 100;
             return ($change >= 0 ? '+' : '') . number_format($change, 1) . '%';
         };
-
-        $render_section = function($title, $tipe) use ($all_accounts, $current, $previous, $is_comparison, $w_desc, $w_val, $w_change, $find_total, $calculate_change_pdf) {
-            $this->pdf->SetFont('Helvetica', 'B', 11);
-            $this->pdf->Cell(0, 7, $title, 0, 1);
-            $this->pdf->SetFont('Helvetica', '', 10);
-            $accounts_of_type = array_filter($all_accounts, fn($acc) => $acc['tipe_akun'] === $tipe);
-            
-            if (empty($accounts_of_type)) {
-                $this->pdf->Cell(0, 6, 'Tidak ada data.', 0, 1);
-            } else {
-                foreach ($accounts_of_type as $acc) {
-                    $current_total = $find_total($current, $acc['id']);
-                    $this->pdf->Cell($w_desc, 6, $acc['nama_akun'], 0, 0);
-                    $this->pdf->Cell($w_val, 6, format_currency_pdf($current_total), 0, $is_comparison ? 0 : 1, 'R');
-                    if ($is_comparison) {
-                        $prev_total = $find_total($previous, $acc['id']);
-                        $this->pdf->Cell($w_val, 6, format_currency_pdf($prev_total), 0, 0, 'R');
-                        $this->pdf->Cell($w_change, 6, $calculate_change_pdf($current_total, $prev_total), 0, 1, 'R');
-                    }
-                }
+        $find_total = function ($periodData, $id) {
+            foreach (array_merge($periodData['pendapatan'], $periodData['beban']) as $account) {
+                if ($account['id'] == $id) return (float)$account['total'];
             }
+            return 0.0;
         };
 
-        // Render Header
-        if ($is_comparison) {
-            $this->pdf->SetFont('Helvetica', 'B', 10);
-            $this->pdf->Cell($w_desc, 7, '', 0, 0);
-            $this->pdf->Cell($w_val, 7, 'Periode Saat Ini', 0, 0, 'R');
-            $this->pdf->Cell($w_val, 7, 'Periode Pembanding', 0, 0, 'R');
-            $this->pdf->Cell($w_change, 7, 'Perubahan', 0, 1, 'R');
-            $this->pdf->Ln(2);
+        $accountsByType = [];
+        foreach (array_merge(
+            $current['pendapatan'],
+            $current['beban'],
+            $previous ? $previous['pendapatan'] : [],
+            $previous ? $previous['beban'] : []
+        ) as $account) {
+            $accountsByType[$account['tipe_akun']][$account['id']] = $account;
         }
 
-        // Render Pendapatan
-        $render_section('Pendapatan', 'Pendapatan');
-        $this->pdf->SetFont('Helvetica', 'B', 10);
-        $this->pdf->Cell($w_desc, 6, 'TOTAL PENDAPATAN', 'T', 0);
-        $this->pdf->Cell($w_val, 6, format_currency_pdf($current['summary']['total_pendapatan']), 'T', $is_comparison ? 0 : 1, 'R');
-        if ($is_comparison) {
-            $this->pdf->Cell($w_val, 6, format_currency_pdf($previous['summary']['total_pendapatan']), 'T', 0, 'R');
-            $this->pdf->Cell($w_change, 6, $calculate_change_pdf($current['summary']['total_pendapatan'], $previous['summary']['total_pendapatan']), 'T', 1, 'R');
-        }
-        $this->pdf->Ln(8);
+        $rows = [];
+        foreach (['Pendapatan', 'Beban'] as $type) {
+            $rows[] = ['type' => 'section', 'label' => strtoupper($type)];
+            $accounts = $accountsByType[$type] ?? [];
+            if (!$accounts) {
+                $rows[] = ['type' => 'empty', 'label' => 'Tidak ada data.'];
+            } else {
+                $visibleAccountCount = 0;
+                foreach ($accounts as $account) {
+                    $currentValue = $find_total($current, $account['id']);
+                    $previousValue = $is_comparison ? $find_total($previous, $account['id']) : 0;
+                    if ((int)round($currentValue) === 0 && (!$is_comparison || (int)round($previousValue) === 0)) {
+                        continue;
+                    }
 
-        // Render Beban
-        $render_section('Beban', 'Beban');
-        $this->pdf->SetFont('Helvetica', 'B', 10);
-        $this->pdf->Cell($w_desc, 6, 'TOTAL BEBAN', 'T', 0);
-        $this->pdf->Cell($w_val, 6, format_currency_pdf($current['summary']['total_beban']), 'T', $is_comparison ? 0 : 1, 'R');
-        if ($is_comparison) {
-            $this->pdf->Cell($w_val, 6, format_currency_pdf($previous['summary']['total_beban']), 'T', 0, 'R');
-            $this->pdf->Cell($w_change, 6, $calculate_change_pdf($current['summary']['total_beban'], $previous['summary']['total_beban']), 'T', 1, 'R');
-        }
-        $this->pdf->Ln(8);
+                    $row = [
+                        'type' => 'item',
+                        'label' => $account['nama_akun'],
+                        'current' => $currentValue
+                    ];
+                    if ($is_comparison) {
+                        $row['previous'] = $previousValue;
+                        $row['change'] = $calculate_change($currentValue, $previousValue);
+                    }
+                    $rows[] = $row;
+                    $visibleAccountCount++;
+                }
+                if ($visibleAccountCount === 0) {
+                    $rows[] = ['type' => 'empty', 'label' => 'Tidak ada saldo.'];
+                }
+            }
 
-        // Laba Bersih
-        $this->pdf->SetFont('Helvetica', 'B', 11);
-        $this->pdf->Cell($w_desc, 8, 'LABA (RUGI) BERSIH', 'T', 0);
-        $this->pdf->Cell($w_val, 8, format_currency_pdf($current['summary']['laba_bersih']), 'T', $is_comparison ? 0 : 1, 'R');
-        if ($is_comparison) {
-            $this->pdf->Cell($w_val, 8, format_currency_pdf($previous['summary']['laba_bersih']), 'T', 0, 'R');
-            $this->pdf->Cell($w_change, 8, $calculate_change_pdf($current['summary']['laba_bersih'], $previous['summary']['laba_bersih']), 'T', 1, 'R');
+            $summaryKey = $type === 'Pendapatan' ? 'total_pendapatan' : 'total_beban';
+            $summaryRow = [
+                'type' => 'total',
+                'label' => 'TOTAL ' . strtoupper($type),
+                'current' => (float)$current['summary'][$summaryKey]
+            ];
+            if ($is_comparison) {
+                $summaryRow['previous'] = (float)$previous['summary'][$summaryKey];
+                $summaryRow['change'] = $calculate_change($summaryRow['current'], $summaryRow['previous']);
+            }
+            $rows[] = $summaryRow;
         }
 
+        $netProfitRow = [
+            'type' => 'net',
+            'label' => 'LABA (RUGI) BERSIH',
+            'current' => (float)$current['summary']['laba_bersih']
+        ];
+        if ($is_comparison) {
+            $netProfitRow['previous'] = (float)$previous['summary']['laba_bersih'];
+            $netProfitRow['change'] = $calculate_change($netProfitRow['current'], $netProfitRow['previous']);
+        }
+        $rows[] = $netProfitRow;
+
+        $usableWidth = $this->pdf->GetUsablePageWidth();
+        $descriptionWidth = $usableWidth * ($is_comparison ? 0.44 : 0.68);
+        $currentWidth = $usableWidth * ($is_comparison ? 0.22 : 0.32);
+        $previousWidth = $is_comparison ? $usableWidth * 0.22 : 0;
+        $changeWidth = $is_comparison ? $usableWidth * 0.12 : 0;
+        $columnWidths = [$descriptionWidth, $currentWidth];
+        $headings = ['KETERANGAN', $is_comparison ? 'PERIODE SAAT INI' : 'JUMLAH (RP)'];
+        if ($is_comparison) {
+            $columnWidths[] = $previousWidth;
+            $columnWidths[] = $changeWidth;
+            $headings[] = 'PEMBANDING';
+            $headings[] = 'PERUBAHAN';
+        }
+
+        $this->pdf->SetDrawColor(148, 163, 184);
+        $this->pdf->SetLineWidth(0.15);
+        $this->pdf->SetCellMargin(2);
+        $x = $this->pdf->GetX();
+        $this->renderTableHeader($x, $columnWidths, $headings);
+        $y = $this->pdf->GetY();
+        $rowHeight = 6;
+        $rowIndex = 0;
+        while ($rowIndex < count($rows)) {
+            $pageCapacity = (int)floor(($this->pdf->GetPageHeight() - 22 - $y) / $rowHeight);
+            $remainingRows = count($rows) - $rowIndex;
+            $signatureCapacity = (int)floor(($this->pdf->GetPageHeight() - 69 - $y - 3) / $rowHeight);
+            $rowsOnPage = min($pageCapacity, $remainingRows);
+            if ($remainingRows <= $pageCapacity && $remainingRows > $signatureCapacity && $signatureCapacity > 0) {
+                $rowsOnPage = $remainingRows - $signatureCapacity;
+            }
+            $rowsLeftAfterPage = $remainingRows - $rowsOnPage;
+            if ($rowsLeftAfterPage > 0 && $rowsLeftAfterPage < 3) {
+                $rowsOnPage -= 3 - $rowsLeftAfterPage;
+            }
+
+            for ($offset = 0; $offset < $rowsOnPage; $offset++) {
+                $this->renderTableRow($x, $y, $columnWidths, $rows[$rowIndex + $offset], $is_comparison);
+                $y += $rowHeight;
+            }
+            $rowIndex += $rowsOnPage;
+
+            if ($rowIndex < count($rows)) {
+                $this->pdf->SetCellMargin(1);
+                $this->pdf->AddPage('P');
+                $this->pdf->SetDrawColor(148, 163, 184);
+                $this->pdf->SetLineWidth(0.15);
+                $this->pdf->SetCellMargin(2);
+                $this->renderTableHeader($x, $columnWidths, $headings);
+                $y = $this->pdf->GetY();
+            }
+        }
+
+        $this->pdf->SetXY($x, $y + 3);
+        $this->pdf->SetDrawColor(0, 0, 0);
+        $this->pdf->SetLineWidth(0.2);
+        $this->pdf->SetCellMargin(1);
         $this->pdf->signature_date = $this->params['end'] ?? date('Y-m-d');
         $this->pdf->RenderSignatureBlock();
+    }
+
+    private function renderTableHeader(float $x, array $columnWidths, array $headings): void
+    {
+        $y = $this->pdf->GetY();
+        $this->pdf->SetFont('Helvetica', 'B', 9);
+        $this->pdf->SetFillColor(226, 232, 240);
+        foreach ($headings as $index => $heading) {
+            $this->pdf->SetXY($x, $y);
+            $this->pdf->Cell($columnWidths[$index], 8, $heading, 1, 0, $index === 0 ? 'L' : 'C', true);
+            $x += $columnWidths[$index];
+        }
+        $this->pdf->SetXY($this->pdf->GetX(), $y + 8);
+    }
+
+    private function renderTableRow(float $x, float $y, array $columnWidths, array $row, bool $isComparison): void
+    {
+        $rowHeight = 6;
+        $type = $row['type'];
+        if ($type === 'section' || $type === 'empty') {
+            $this->pdf->SetFont('Helvetica', $type === 'section' ? 'B' : 'I', $type === 'section' ? 9 : 8.5);
+            $this->pdf->SetFillColor(241, 245, 249);
+            $this->pdf->SetXY($x, $y);
+            $this->pdf->Cell(array_sum($columnWidths), $rowHeight, $row['label'], 'LR', 0, 'L', $type === 'section');
+            return;
+        }
+
+        $isEmphasis = $type === 'total' || $type === 'net';
+        $this->pdf->SetFont('Helvetica', $isEmphasis ? 'B' : '', $type === 'net' ? 9 : 8.5);
+        if ($type === 'net') {
+            $this->pdf->SetFillColor($row['current'] >= 0 ? 220 : 254, $row['current'] >= 0 ? 252 : 226, $row['current'] >= 0 ? 231 : 226);
+        }
+
+        $values = [$row['label']];
+        if (isset($row['current'])) $values[] = format_currency_pdf($row['current']);
+        if ($isComparison) {
+            $values[] = format_currency_pdf($row['previous'] ?? 0);
+            $values[] = $row['change'] ?? '-';
+        }
+
+        $columnX = $x;
+        foreach ($values as $index => $value) {
+            $border = $isEmphasis ? 'T' : 'LR';
+            if ($isEmphasis && $index === 0) $border = 'LT';
+            if ($isEmphasis && $index === count($values) - 1) $border .= 'R';
+            if ($type === 'net') $border .= 'B';
+            $this->pdf->SetXY($columnX, $y);
+            $this->pdf->Cell(
+                $columnWidths[$index],
+                $rowHeight,
+                $value,
+                $border,
+                0,
+                $index === 0 ? 'L' : 'R',
+                $type === 'net'
+            );
+            $columnX += $columnWidths[$index];
+        }
     }
 }

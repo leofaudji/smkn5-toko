@@ -2,6 +2,34 @@
 
 Seluruh pembaruan dan perbaikan pada aplikasi akan dicatat di sini untuk memudahkan Anda mengetahui fitur terbaru.
  
+## [2.0.10] - 2026-12-10
+### PENINGKATAN
+- Menyeragamkan PDF Arus Kas dengan tabel laporan keuangan portrait, serta memakai saldo kas aktual akhir periode yang sama dengan Neraca.
+### PERBAIKAN BUG
+- Memasukkan laba bersih ke aktivitas operasi dan membetulkan tanda perubahan akun non-kas agar arus kas dapat direkonsiliasi dengan saldo kas.
+
+## [2.0.9] - 2026-12-10
+### PENINGKATAN
+- Menambahkan garis bawah pada penutup tabel Neraca dan Laba Rugi, menipiskan garis border, serta memberi padding lebih lega pada sel laporan.
+
+## [2.0.8] - 2026-12-10
+### PERBAIKAN BUG
+- Menampilkan kembali akun induk Neraca sebagai judul grup tanpa nilai Rp0 saat akun turunannya memiliki saldo.
+
+## [2.0.7] - 2026-12-10
+### PENINGKATAN
+- Menyembunyikan baris akun Neraca dan Laba Rugi yang nilainya dibulatkan menjadi Rp0; saldo negatif tetap tampil dan total tetap memperhitungkan seluruh saldo.
+- Menyamakan PDF Neraca dan Laba Rugi ke format portrait.
+
+## [2.0.6] - 2026-12-10
+### PENINGKATAN
+- Merapikan PDF Neraca dengan indentasi hierarki akun, menyelaraskan total Aset dengan total Liabilitas & Ekuitas, serta menjaga ringkasan dan blok tanda tangan tetap pada halaman akhir laporan.
+- Menyamakan tampilan PDF Laba Rugi ke landscape, menambahkan header kolom yang konsisten untuk mode reguler maupun perbandingan, serta mengulang header tabel saat laporan berlanjut.
+
+## [2.0.5] - 2026-12-10
+### PENINGKATAN
+- Mengubah PDF Laporan Neraca ke format T landscape: Aset di sisi kiri dan Liabilitas & Ekuitas di sisi kanan, dengan subtotal per kelompok serta header kolom berulang pada halaman lanjutan.
+
 ## [2.0.4] - 2026-12-10
 ### PERBAIKAN BUG
 - Memperjelas penanganan kegagalan unggah logo pada Pengaturan, termasuk batas ukuran request dan izin direktori penyimpanan.

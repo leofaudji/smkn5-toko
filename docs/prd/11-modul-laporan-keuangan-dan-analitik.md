@@ -4,7 +4,7 @@
 |:---|:---|
 | **Modul** | Pusat Laporan Keuangan, Analitik Margin & Rasio Koperasi |
 | **Versi Dokumen** | 2.1.0 |
-| **Tanggal Efektif** | 2026-10-02 |
+| **Tanggal Efektif** | 2026-12-10 |
 | **Status** | Active / Production Standard |
 
 ---
@@ -21,15 +21,24 @@ Modul ini adalah pusat pelaporan eksekutif yang mengubah jutaan baris data trans
 1. **Laporan Laba Rugi (Income Statement):**
    - Format standar komersial dan format khusus koperasi (memisahkan partisipasi bruto anggota dan transaksi non-anggota).
    - Menghitung Pendapatan Penjualan, HPP, Laba Kotor, Beban Operasional, Beban Non-Operasional, dan Sisa Hasil Usaha (SHU) / Laba Bersih.
+   - PDF menggunakan orientasi portrait dan tabel yang konsisten untuk mode periode tunggal maupun perbandingan, dengan header tabel berulang pada halaman lanjutan.
+   - Akun tanpa saldo yang terlihat (dibulatkan menjadi Rp0) disembunyikan; saldo negatif tetap ditampilkan.
+   - Tabel memakai garis tepi tipis dengan padding sel yang cukup; baris laba (rugi) bersih menutup batas bawah tabel.
 2. **Laporan Posisi Keuangan (Neraca / Balance Sheet):**
    - Aset Lancar (Kas, Bank, Piutang Anggota, Persediaan Barang Dagang).
    - Aset Tetap (Nilai Perolehan dikurangi Akumulasi Penyusutan).
    - Kewajiban Jangka Pendek (Hutang Dagang Supplier, Hutang Wajib Belanja, Hutang Konsinyasi).
    - Ekuitas (Simpanan Pokok, Simpanan Wajib, Cadangan Koperasi, Laba Tahun Berjalan, Laba Ditahan).
+   - Ekspor PDF disajikan dalam format T (portrait): Aset di sisi kiri dan Liabilitas serta Ekuitas di sisi kanan, termasuk hierarki akun, subtotal tiap kelompok, dan total kedua sisi.
+   - Baris tabel dipaginasi bersama agar kedua sisi tetap sejajar; ringkasan tidak dibiarkan terisolasi di halaman terakhir dan blok tanda tangan tetap mengikuti laporan.
+   - Baris akun dengan saldo yang dibulatkan menjadi Rp0 disembunyikan; akun induk tetap ditampilkan sebagai judul grup tanpa nilai jika memiliki akun turunan yang bersaldo. Saldo negatif tetap tampil, sedangkan total tetap menghitung seluruh saldo akun.
+   - Tabel memakai garis tepi tipis dan padding sel yang cukup; total akhir menutup batas bawah kedua sisi tabel.
 3. **Laporan Arus Kas (Cash Flow Statement):**
    - Arus Kas dari Aktivitas Operasi (Penerimaan kasir, setoran WB, pembayaran supplier, bayar operasional).
    - Arus Kas dari Aktivitas Investasi (Pembelian/penjualan aset tetap).
    - Arus Kas dari Aktivitas Pendanaan (Penyetoran simpanan pokok/wajib).
+   - PDF menggunakan orientasi portrait dan tabel berheader, subtotal, border tipis, serta padding sel yang seragam dengan laporan Laba Rugi.
+   - Saldo kas akhir memakai saldo akun bertanda kas/bank (`is_kas = 1`) pada tanggal akhir, sama dengan sumber saldo kas pada Neraca; perubahan kas mencakup laba bersih dan perubahan akun non-kas dengan tanda yang sesuai.
 4. **Laporan Perubahan Modal & Laba Ditahan:**
    - Menampilkan pergerakan ekuitas dari awal tahun hingga saldo akhir berjalan.
 
@@ -118,3 +127,4 @@ flowchart TD
    Jika nilai sisi kiri dan kanan tidak seimbang, sistem menampilkan indikator deviasi berwarna merah untuk memudahkan akuntan menemukan jurnal yang tidak seimbang.
 2. **Paginasi Cerdas & NaN Protection:** Frontend dan API menerapkan standardisasi metadata paginasi (`total_rows`, `current_page`, `per_page`) untuk mencegah error tampilan *NaN sampai NaN*.
 3. **Keamanan Ekspor PDF:** Pengiriman parameter filter laporan (tanggal, akun, kategori) pada ekspor PDF menggunakan metode HTTP `POST` guna mencegah pembatasan panjang query string URL serta mendukung filter berlapis yang kompleks.
+4. **Tata Letak PDF Laporan Keuangan:** PDF Neraca menggunakan format T portrait dengan hierarki akun dan baris kedua sisi tetap sejajar. PDF Laba Rugi menggunakan portrait dengan kolom periode tunggal atau komparatif. Akun bersaldo nol tidak ditampilkan dan saldo negatif tetap dipertahankan. Header tabel diulang saat halaman berlanjut dan blok tanda tangan ditempatkan setelah isi laporan.

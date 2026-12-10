@@ -114,9 +114,10 @@ try {
         case 'arus-kas':
             $start = $_GET['start'] ?? date('Y-m-01');
             $end = $_GET['end'] ?? date('Y-m-t');
+            $include_closing = filter_var($_GET['include_closing'] ?? false, FILTER_VALIDATE_BOOLEAN);
             
             $repo = new LaporanRepository($conn);
-            $raw_data = $repo->getArusKasData($user_id, $start, $end);
+            $raw_data = $repo->getArusKasData($user_id, $start, $end, $include_closing);
             
             // Proses data mentah menjadi format yang siap dirender, sama seperti di ArusKasReportBuilder
             $builder = new ArusKasReportBuilder(new PDF(), $conn, []);

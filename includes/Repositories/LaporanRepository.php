@@ -142,7 +142,7 @@ class LaporanRepository
 
         $stmt = $this->conn->prepare("
             SELECT
-                a.id, a.parent_id, a.nama_akun, a.tipe_akun, a.saldo_normal,
+                a.id, a.parent_id, a.nama_akun, a.tipe_akun, a.saldo_normal, a.is_kas,
                 -- Hitung saldo awal efektif untuk periode pelaporan.
                 -- Ini adalah semua entri GL hingga saldo_awal_calc_until_date.
                 COALESCE((
@@ -162,7 +162,7 @@ class LaporanRepository
                 ) FROM general_ledger gl WHERE gl.account_id = a.id AND gl.tanggal BETWEEN ? AND ? {$closing_filter_mutasi}), 0) as mutasi_periode
             FROM accounts a
             WHERE a.user_id = ? AND a.tipe_akun IN ('Aset', 'Liabilitas', 'Ekuitas') -- Optional: AND (a.saldo_awal != 0 OR saldo_awal_periode != 0 OR mutasi_periode != 0)
-            GROUP BY a.id, a.parent_id, a.nama_akun, a.tipe_akun, a.saldo_normal
+            GROUP BY a.id, a.parent_id, a.nama_akun, a.tipe_akun, a.saldo_normal, a.is_kas
             ORDER BY a.kode_akun ASC
         ");
         // Bind parameters: saldo_awal_calc_until_date, mutasi_calc_from_date, $tanggal, user_id
@@ -178,6 +178,20 @@ class LaporanRepository
         $stmt->close();
         
         return $data;
+    }
+
+    private function getNeracaCashBalance(int $user_id, string $tanggal, bool $include_closing): float
+    {
+        $accounts = $this->getNeracaData($user_id, $tanggal, $include_closing);
+        $cashAccounts = array_filter(
+            $accounts,
+            fn($account) => $account['tipe_akun'] === 'Aset' && (int)$account['is_kas'] === 1
+        );
+
+        return array_sum(array_map(
+            fn($account) => (float)$account['saldo_akhir'],
+            $cashAccounts
+        ));
     }
 
     /**
@@ -238,10 +252,9 @@ class LaporanRepository
             SELECT 
                 a.cash_flow_category,
                 a.nama_akun,
-                -- Untuk metode tidak langsung, kita melihat efeknya terhadap kas.
-                -- Kenaikan Aset (selain kas) = kas keluar (negatif)
-                -- Kenaikan Liabilitas/Ekuitas = kas masuk (positif)
-                SUM(CASE WHEN a.saldo_normal = 'Debit' THEN gl.debit - gl.kredit ELSE gl.kredit - gl.debit END) * -1 as net_flow
+                -- Perubahan kredit-debit bernilai positif untuk kenaikan liabilitas/ekuitas
+                -- dan penurunan aset non-kas, sesuai dampaknya terhadap kas.
+                SUM(gl.kredit - gl.debit) as net_flow
             FROM general_ledger gl
             JOIN accounts a ON gl.account_id = a.id
             WHERE gl.user_id = ? AND gl.tanggal BETWEEN ? AND ? AND a.is_kas = 0 AND a.tipe_akun NOT IN ('Pendapatan', 'Beban') {$closing_filter}
@@ -254,10 +267,17 @@ class LaporanRepository
         $transactions = stmt_fetch_all($stmt);
         $stmt->close();
 
-        // 3. Ambil saldo kas awal
-        $saldo_kas_awal = get_cash_balance_on_date($this->conn, $user_id, date('Y-m-d', strtotime($start_date . ' -1 day')));
+        // Use the same balance calculation as the balance sheet for opening and closing cash.
+        $tanggal_sebelum_mulai = date('Y-m-d', strtotime($start_date . ' -1 day'));
+        $saldo_kas_awal = $this->getNeracaCashBalance($user_id, $tanggal_sebelum_mulai, $include_closing);
+        $saldo_kas_akhir = $this->getNeracaCashBalance($user_id, $end_date, $include_closing);
 
-        return ['laba_bersih' => $laba_bersih, 'transactions' => $transactions, 'saldo_kas_awal' => $saldo_kas_awal];
+        return [
+            'laba_bersih' => $laba_bersih,
+            'transactions' => $transactions,
+            'saldo_kas_awal' => $saldo_kas_awal,
+            'saldo_kas_akhir' => $saldo_kas_akhir
+        ];
     }
 
     /**
