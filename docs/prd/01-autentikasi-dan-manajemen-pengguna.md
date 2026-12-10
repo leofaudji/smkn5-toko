@@ -30,6 +30,9 @@ Modul ini bertanggung jawab atas gerbang keamanan seluruh sistem, verifikasi ide
 ## 3. Alur Kerja (Workflow) Autentikasi
 
 ### 3.1. Login Operator Backoffice
+
+Halaman login operator menggunakan tata letak editorial dua kolom yang responsif: panel informasi sistem pada desktop dan formulir login yang fokus pada desktop maupun perangkat seluler. Logo aplikasi ditampilkan lebih besar dengan rasio gambar tetap terjaga. Formulir mempertahankan CSRF token, status error/sukses, opsi ingat akun, tautan lupa password, serta kontrol tampil/sembunyikan password.
+
 ```mermaid
 sequenceDiagram
     autonumber

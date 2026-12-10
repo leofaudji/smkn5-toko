@@ -2,6 +2,14 @@
 
 Seluruh pembaruan dan perbaikan pada aplikasi akan dicatat di sini untuk memudahkan Anda mengetahui fitur terbaru.
  
+## [2.0.12] - 2026-12-10
+### PENINGKATAN
+- Memperbesar logo aplikasi pada halaman login desktop dan seluler tanpa mengubah rasio gambar.
+
+## [2.0.11] - 2026-12-10
+### PENINGKATAN
+- Memperbarui halaman login operator dengan tata letak responsif dua kolom dan formulir yang lebih fokus, tanpa mengubah alur autentikasi.
+
 ## [2.0.10] - 2026-12-10
 ### PENINGKATAN
 - Menyeragamkan PDF Arus Kas dengan tabel laporan keuangan portrait, serta memakai saldo kas aktual akhir periode yang sama dengan Neraca.
