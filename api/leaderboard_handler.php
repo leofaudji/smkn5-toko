@@ -1,6 +1,7 @@
 <?php
 header('Content-Type: application/json');
 require_once __DIR__ . '/../includes/bootstrap.php';
+require_once PROJECT_ROOT . '/includes/Repositories/LaporanRepository.php';
 
 if (!isset($_SESSION['loggedin']) || $_SESSION['loggedin'] !== true) {
     http_response_code(401);
@@ -37,8 +38,8 @@ try {
  * Mendapatkan peringkat anggota paling aktif belanja
  */
 function get_top_shoppers($db, $user_id) {
-    $period_days = isset($_GET['days']) ? (int)$_GET['days'] : 30;
-    
+    $period_days = isset($_GET['days']) ? max(1, (int)$_GET['days']) : 30;
+
     $cache_key = "leaderboard:shoppers:{$user_id}:{$period_days}";
     check_redis_cache($cache_key);
 
@@ -55,7 +56,7 @@ function get_top_shoppers($db, $user_id) {
         ORDER BY total_belanja DESC, total_transaksi DESC
         LIMIT 20
     ";
-    
+
     $stmt = $db->prepare($sql);
     $stmt->bind_param('i', $period_days);
     $stmt->execute();
@@ -106,7 +107,10 @@ function get_member_history($db, $user_id) {
     $member_id = isset($_GET['member_id']) ? (int)$_GET['member_id'] : 0;
     if (!$member_id) throw new Exception("ID Anggota tidak valid.");
 
-    $days = isset($_GET['days']) ? (int)$_GET['days'] : 0;
+    $days_raw = $_GET['days'] ?? '0';
+    $is_yearly = ($days_raw === 'year');
+    $days = $is_yearly ? 0 : (int)$days_raw;
+    $tahun = isset($_GET['tahun']) ? (int)$_GET['tahun'] : (int)date('Y');
 
     // 1. Riwayat Belanja (Penjualan) - Hanya yang berstatus 'completed' (tidak void)
     $sql_penjualan = "
@@ -116,14 +120,18 @@ function get_member_history($db, $user_id) {
           AND status = 'completed'
     ";
     
-    if ($days > 0) {
+    if ($is_yearly) {
+        $sql_penjualan .= " AND YEAR(tanggal_penjualan) = ?";
+    } elseif ($days > 0) {
         $sql_penjualan .= " AND tanggal_penjualan >= DATE_SUB(NOW(), INTERVAL ? DAY)";
     }
     
-    $sql_penjualan .= " ORDER BY tanggal_penjualan DESC, id DESC LIMIT 20";
+    $sql_penjualan .= " ORDER BY tanggal_penjualan DESC, id DESC LIMIT 50";
 
     $stmt_penjualan = $db->prepare($sql_penjualan);
-    if ($days > 0) {
+    if ($is_yearly) {
+        $stmt_penjualan->bind_param('ii', $member_id, $tahun);
+    } elseif ($days > 0) {
         $stmt_penjualan->bind_param('ii', $member_id, $days);
     } else {
         $stmt_penjualan->bind_param('i', $member_id);

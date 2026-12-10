@@ -320,9 +320,36 @@ try {
             break;
         }
 
+        case 'pembagian-shu': {
+            $tahun = (int)($_GET['tahun'] ?? date('Y'));
+            $repo = new LaporanRepository($conn);
+            $data = $repo->getPembagianShuData($user_id, $tahun);
+            $s = $data['summary'];
+
+            fputcsv($output, ['Laporan Pembagian SHU Tahun ' . $tahun]);
+            fputcsv($output, ['Laba Bersih', $s['laba_bersih'], 'Total Belanja Anggota', $s['total_belanja_tahun']]);
+            fputcsv($output, ['Alokasi Anggota (%)', $s['anggota_percent'], 'Alokasi Pengurus (%)', $s['pengurus_percent'], 'Alokasi Cadangan (%)', $s['cadangan_percent']]);
+            fputcsv($output, []);
+
+            fputcsv($output, ['A. Pembagian SHU Pengurus & Pengawas']);
+            fputcsv($output, ['No', 'Jabatan', 'Nama', 'Kategori', 'Persentase (%)', 'Nominal SHU']);
+            foreach ($data['pengurus_list'] as $i => $p) {
+                fputcsv($output, [$i + 1, $p['jabatan'], $p['nama'], $p['kategori'], $p['persen'], $p['nominal']]);
+            }
+            fputcsv($output, []);
+
+            fputcsv($output, ['B. Pembagian SHU Belanja Anggota']);
+            fputcsv($output, ['No', 'No. Anggota', 'Nama Anggota', 'Total Transaksi', 'Total Belanja', 'Porsi (%)', 'SHU Anggota']);
+            foreach ($data['members'] as $i => $m) {
+                fputcsv($output, [$i + 1, $m['nomor_anggota'], $m['nama_lengkap'], $m['total_transaksi'], $m['total_belanja'], $m['porsi_persen'], $m['shu']]);
+            }
+            break;
+        }
+
         case 'laporan-pertumbuhan-laba': {
             // Re-use the logic from the Report Builder
             $tahun = (int)($_GET['tahun'] ?? date('Y'));
+            $tahun_lalu = $tahun - 1;
             $view_mode = $_GET['view_mode'] ?? 'monthly';
             $compare = isset($_GET['compare']) && $_GET['compare'] === 'true';
 

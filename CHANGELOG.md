@@ -2,6 +2,15 @@
 
 Seluruh pembaruan dan perbaikan pada aplikasi akan dicatat di sini untuk memudahkan Anda mengetahui fitur terbaru.
  
+## [2.0.3] - 2026-12-07
+### FITUR BARU
+- **Menu Baru Pembagian SHU (`/pembagian-shu`)**: Memindahkan perhitungan SHU Anggota dari Loyalty Leaderboard ke menu khusus **Pembagian SHU** dengan alokasi default yang dapat dikonfigurasi (**40% Anggota**, **20% Pengurus & Pengawas**, **40% Cadangan**), rincian persentase Pengurus & Pengawas yang dapat dikustomisasi (tersimpan di `settings`), pencarian anggota, *vertical scrolling*, **Export PDF** (`PembagianShuReportBuilder` dengan header tabel berulang & kolom tanda tangan), **Export CSV** (`laporan_cetak_csv_handler.php`), badge status **`Belum Terposting` / `Sudah Terposting`**, **Posting ke Jurnal Keuangan**, **Batalkan Posting** dengan modal konfirmasi, serta tab **Riwayat Pembagian** (`shu_history`) dengan *snapshot* detail penerima (`pages/pembagian_shu.php`, `assets/js/pembagian_shu.js`, `api/pembagian_shu_handler.php`).
+
+### PERBAIKAN BUG
+- **Laporan Pertumbuhan Laba**: Mengecualikan `Jurnal Penutup Periode%` pada query `LaporanRepository::getPertumbuhanLabaData` agar nilai pembanding Desember tahun sebelumnya tidak terdistorsi oleh jurnal penutup.
+- **Perhitungan Pertumbuhan MoM/QoQ Awal Tahun**: Memperbaiki `api/laporan_pertumbuhan_laba_handler.php` agar bulan Januari (dan Q1) membandingkan terhadap Desember (atau Q4) tahun sebelumnya jika ada, bukan selalu menampilkan `+100,00%`.
+- **Ekspor CSV Pertumbuhan Laba**: Mendefinisikan `$tahun_lalu` pada `api/laporan_cetak_csv_handler.php` untuk mode perbandingan.
+
 ## [2.0.2] - 2026-09-21
 ### PERBAIKAN BUG
 - Memperbaiki error "Undefined variable $accounts" pada `api/stok_handler.php` dan mengembalikan daftar akun dalam struktur yang sesuai untuk frontend.

@@ -25,53 +25,97 @@ class PDF extends FPDF
 
         $startX = $this->GetX();
         $startY = $this->GetY();
-        $logoY = $startY;
-        $logoWidth = 30; // Sedikit lebih kecil untuk memberi ruang
+        $logoWidth = 36;
         $logoHeight = 0;
 
-        // --- Tambahkan Logo ---
-        $logo_path = get_setting('app_logo'); // Ambil path logo dari database
+        // Ambil teks header dari pengaturan
+        $header1 = trim((string)get_setting('pdf_header_line1', 'UNIT USAHA TOKO'));
+        $header2_raw = trim((string)get_setting('pdf_header_line2', ''));
+        $shop_name = trim((string)get_setting('shop_name', strtoupper($housing_name ?? 'NAMA PERUSAHAAN')));
+        $header2 = ($header2_raw === '' || strtoupper($header2_raw) === 'KOPERASI') && $shop_name !== ''
+            ? $shop_name
+            : $header2_raw;
+        $header3 = trim((string)get_setting('pdf_header_line3', get_setting('shop_address', '')));
+
+        // Tinggi blok teks: 5.5 + 6 + 5 = 16.5mm
+        $textBlockHeight = 16.5;
+        $y_after_logo = $startY;
+        $textX = $startX;
+
+        // --- 1. Logo di kiri ---
+        $logo_path = get_setting('app_logo');
         if ($logo_path) {
             $full_logo_path = PROJECT_ROOT . '/' . $logo_path;
             if (file_exists($full_logo_path)) {
                 list($imgWidth, $imgHeight) = getimagesize($full_logo_path);
                 $aspectRatio = $imgHeight / $imgWidth;
                 $logoHeight = $logoWidth * $aspectRatio;
+                $logoY = max(2, $startY + (($textBlockHeight - $logoHeight) / 2));
                 $this->Image($full_logo_path, $startX, $logoY, $logoWidth, $logoHeight);
+                $y_after_logo = $logoY + $logoHeight;
+                $textX = $startX + $logoWidth + 4;
             }
         }
 
-        // Ambil teks header dari pengaturan
-        $header1 = get_setting('pdf_header_line1', 'NAMA PENGURUS');
-        $header2 = get_setting('pdf_header_line2', strtoupper($housing_name ?? 'NAMA PERUSAHAAN'));
-        $header3 = get_setting('pdf_header_line3', 'Alamat Sekretariat: [Alamat Sekretariat RT Anda]');
+        // --- 2. Kotak Info Dokumen di pojok kanan atas ---
+        $boxW = 38;
+        $boxX = $this->w - $this->rMargin - $boxW;
+        $this->SetFillColor(248, 250, 252);
+        $this->SetDrawColor(203, 213, 225);
+        $this->SetLineWidth(0.2);
+        $this->Rect($boxX, $startY, $boxW, 15, 'DF');
 
-        // Simpan posisi Y saat ini sebelum menggambar teks
-        $y_before_text = $this->GetY();
+        $this->SetFont('Helvetica', 'B', 7);
+        $this->SetTextColor(71, 85, 105);
+        $this->SetXY($boxX + 2, $startY + 1.2);
+        $this->Cell($boxW - 4, 4, 'DOKUMEN LAPORAN', 0, 1, 'L');
+        $this->SetFont('Helvetica', '', 7);
+        $this->SetTextColor(100, 116, 139);
+        $this->SetX($boxX + 2);
+        $this->Cell($boxW - 4, 4.2, 'Cetak: ' . date('d/m/Y H:i'), 0, 1, 'L');
+        $this->SetX($boxX + 2);
+        $this->Cell($boxW - 4, 4.2, 'Halaman: ' . $this->PageNo() . ' / {nb}', 0, 1, 'L');
 
-        $this->SetY($startY); // Atur posisi Y agar teks sejajar dengan atas logo
-        $this->SetFont('Helvetica', 'B', 12);
-        $this->Cell(0, 7, $header1, 0, 1, 'C');
-        $this->SetFont('Helvetica', 'B', 12);
-        $this->Cell(0, 7, $header2, 0, 1, 'C');
-        $this->SetFont('Helvetica', '', 9);
-        $this->Cell(0, 5, $header3, 0, 1, 'C');
+        // --- 3. Teks kop surat rata kiri tepat di samping logo ---
+        $textW = max(50, $boxX - $textX - 3);
+        $this->SetXY($textX, $startY);
+        $this->SetFont('Helvetica', 'B', 11.5);
+        $this->SetTextColor(15, 23, 42);
+        $this->Cell($textW, 5.5, $header1, 0, 1, 'L');
+        $this->SetX($textX);
+        $this->SetFont('Helvetica', 'B', 9.5);
+        $this->SetTextColor(30, 41, 59);
+        $this->Cell($textW, 5.5, $header2, 0, 1, 'L');
+        $this->SetX($textX);
+        $this->SetFont('Helvetica', '', 8.5);
+        $this->SetTextColor(100, 116, 139);
+        $this->Cell($textW, 5, $header3, 0, 1, 'L');
 
-        // Tentukan posisi Y akhir dari logo dan teks
-        $y_after_logo = $logoY + $logoHeight;
-        $y_after_text = $this->GetY();
-        $bottom_y = max($y_after_logo, $y_after_text);
+        $y_after_text = max($this->GetY(), $startY + 15);
+        $bottom_y = max($y_after_text, $y_after_logo) + 2;
 
-        // Gambar garis di bawah elemen yang paling bawah
-        $this->Line($this->lMargin, $bottom_y + 2, $this->w - $this->rMargin, $bottom_y + 2);
-        $this->SetY($bottom_y + 5); // Atur posisi Y untuk konten selanjutnya
+        // Garis ganda khas kop surat resmi (tebal + tipis)
+        $this->SetDrawColor(30, 41, 59);
+        $this->SetLineWidth(0.6);
+        $this->Line($this->lMargin, $bottom_y, $this->w - $this->rMargin, $bottom_y);
+        $this->SetLineWidth(0.2);
+        $this->Line($this->lMargin, $bottom_y + 1.1, $this->w - $this->rMargin, $bottom_y + 1.1);
+        $this->SetY($bottom_y + 3.5);
 
-        // Report Title and Period
-        $this->SetFont('Helvetica', 'B', 12);
-        $this->Cell(0, 12, $this->report_title, 0, 1, 'C');
-        $this->SetFont('Helvetica', '', 11);
-        $this->Cell(0, 0, $this->report_period, 0, 1, 'C');
-        $this->Ln(10);
+        // Report Title and Period (tanpa banner kotak)
+        $usableW = $this->w - $this->lMargin - $this->rMargin;
+        $this->SetFont('Helvetica', 'B', 11.5);
+        $this->SetTextColor(15, 23, 42);
+        $this->Cell($usableW, 6, strtoupper($this->report_title), 0, 1, 'C');
+        $this->SetFont('Helvetica', '', 9.5);
+        $this->SetTextColor(71, 85, 105);
+        $this->Cell($usableW, 5, $this->report_period, 0, 1, 'C');
+
+        // Reset warna & ketebalan garis agar tabel berikutnya tetap standar
+        $this->SetDrawColor(0, 0, 0);
+        $this->SetTextColor(0, 0, 0);
+        $this->SetLineWidth(0.2);
+        $this->Ln(4);
     }
 
     // Page footer
@@ -108,10 +152,10 @@ class PDF extends FPDF
     {
         // Cek apakah ruang tersisa cukup untuk blok tanda tangan (~45mm).
         // Jika tidak, tambahkan halaman baru secara otomatis.
-        $needed_space = 45;
+        $needed_space = 48;
         if ($this->GetY() > ($this->PageBreakTrigger - $needed_space)) {
             $this->AddPage($this->CurOrientation, $this->CurPageSize, $this->CurRotation);
-            $this->SetY($this->tMargin + 5);
+            $this->Ln(4);
         } else {
             $this->Ln(6);
         }

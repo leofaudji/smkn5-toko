@@ -36,8 +36,12 @@
    - Indikator status kepatuhan anggota (Lunas / Menunggak).
    - Modal interaktif riwayat transaksi lengkap dengan rincian item belanja dan metode pembayaran.
 4. **Member Leaderboard (Papan Peringkat Belanja):**
-   - Pemeringkatan anggota paling loyal berdasarkan total nominal belanja dan frekuensi transaksi.
+   - Pemeringkatan anggota paling loyal berdasarkan total nominal belanja, frekuensi transaksi, dan ketepatan setor Wajib Belanja.
    - **Drill-down Riwayat Transaksi:** Klik nama anggota menampilkan modal riwayat belanja dengan tab *Riwayat Belanja* dan *Wajib Belanja*, lengkap dengan rincian item barang yang dibeli per transaksi.
+5. **Pembagian SHU (`/pembagian-shu`):**
+   - Perhitungan pembagian SHU tahunan dari Laba Bersih tahun buku terpilih dengan alokasi default yang dapat dikonfigurasi (**40% Anggota**, **20% Pengurus & Pengawas**, **40% Cadangan**).
+   - Rincian pembagian **Pengurus & Pengawas** yang dapat dikonfigurasi jabatan, nama, kategori, dan persentasenya (disimpan di `settings` key `shu_config`): default Ketua (Sangga) 3%, Bendahara 2/Penjab Toko (B. Pipin) 3,25%, Wakil Ketua/Pembantu Penjab Toko 1 (Agus Salim) 2,75%, Bendahara 2/Pembantu Penjab Toko 2 (B. Lita) 2,75%, Sekretaris (Holyda) 2%, Pengawas Toko/Koordinator Pengawas (B. Rustika) 2,25%, Pengawas (B. Ina) 2%, Pengawas (B. Rina) 2%.
+   - Rincian pembagian **SHU Anggota** secara proporsional berdasarkan total belanja 1 tahun pada tahun terpilih, lengkap dengan pencarian nama/nomor anggota, *vertical scrolling*, **Export PDF** (`laporan-cetak` tipe `pembagian-shu` dengan header kolom berulang per halaman & kolom tanda tangan), **Export CSV** (`/api/csv?report=pembagian-shu`), status **`Belum Terposting` / `Sudah Terposting (JRN-...)`**, fitur **Posting ke Jurnal Keuangan** (`POST /api/pembagian-shu` action `post_shu_journal`), fitur **Batalkan Posting** (`cancel_shu_journal`) dengan modal konfirmasi, serta tab **Riwayat Pembagian** (`shu_history`) yang menyimpan *snapshot* penerima & status `posted`/`cancelled` lintas tahun.
 
 ---
 
@@ -88,6 +92,8 @@ flowchart LR
 | `GET` | `/api/laporan-wb-tahunan` | `api/laporan_wb_tahunan_handler.php` | `auth` | Data matriks tahunan dan modal detail belanja |
 | `GET` | `/leaderboard` | `pages/leaderboard.php` | `auth` | Halaman peringkat member belanja |
 | `GET` | `/api/leaderboard` | `api/leaderboard_handler.php` | `auth` | Data peringkat dan rincian transaksi drill-down |
+| `GET` | `/pembagian-shu` | `pages/pembagian_shu.php` | `auth` | Halaman pembagian SHU Anggota, Pengurus/Pengawas, Cadangan & Konfigurasi |
+| `GET`/`POST` | `/api/pembagian-shu` | `api/pembagian_shu_handler.php` | `auth` | Data SHU tahunan, simpan konfigurasi `shu_config`, dan posting jurnal SHU |
 
 ---
 

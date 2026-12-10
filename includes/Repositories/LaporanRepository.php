@@ -336,7 +336,7 @@ class LaporanRepository
                 COALESCE(SUM(CASE WHEN YEAR(gl.tanggal) = ? AND acc.tipe_akun = 'Pendapatan' THEN gl.kredit - gl.debit ELSE 0 END), 0) as total_pendapatan_lalu,
                 COALESCE(SUM(CASE WHEN YEAR(gl.tanggal) = ? AND acc.tipe_akun = 'Beban' THEN gl.debit - gl.kredit ELSE 0 END), 0) as total_beban_lalu
             FROM $period_table
-            LEFT JOIN general_ledger gl ON p.period = $period_field AND gl.user_id = ? AND YEAR(gl.tanggal) IN ($year_placeholders)
+            LEFT JOIN general_ledger gl ON p.period = $period_field AND gl.user_id = ? AND YEAR(gl.tanggal) IN ($year_placeholders) AND gl.keterangan NOT LIKE 'Jurnal Penutup Periode%'
             LEFT JOIN accounts acc ON gl.account_id = acc.id AND acc.tipe_akun IN ('Pendapatan', 'Beban')
             GROUP BY p.period ORDER BY p.period ASC
         ";
@@ -611,5 +611,189 @@ class LaporanRepository
         }
 
         return $report_data;
+    }
+
+    /**
+     * Mengambil konfigurasi persentase Pembagian SHU dari tabel settings (atau default).
+     *
+     * @return array
+     */
+    public function getShuConfig(): array
+    {
+        $default = [
+            'anggota_percent' => 40.0,
+            'pengurus_percent' => 20.0,
+            'cadangan_percent' => 40.0,
+            'pengurus_roles' => [
+                ['jabatan' => 'Ketua', 'nama' => 'Sangga', 'kategori' => 'Pengurus', 'persen' => 3.0],
+                ['jabatan' => 'Bendahara 2 / Penjab Toko', 'nama' => 'B. Pipin', 'kategori' => 'Pengurus', 'persen' => 3.25],
+                ['jabatan' => 'Wakil Ketua / Pembantu Penjab Toko 1', 'nama' => 'Agus Salim', 'kategori' => 'Pengurus', 'persen' => 2.75],
+                ['jabatan' => 'Bendahara 2 / Pembantu Penjab Toko 2', 'nama' => 'B. Lita', 'kategori' => 'Pengurus', 'persen' => 2.75],
+                ['jabatan' => 'Sekretaris', 'nama' => 'Holyda', 'kategori' => 'Pengurus', 'persen' => 2.0],
+                ['jabatan' => 'Pengawas Toko / Koordinator Pengawas', 'nama' => 'B. Rustika', 'kategori' => 'Pengawas', 'persen' => 2.25],
+                ['jabatan' => 'Pengawas', 'nama' => 'B. Ina', 'kategori' => 'Pengawas', 'persen' => 2.0],
+                ['jabatan' => 'Pengawas', 'nama' => 'B. Rina', 'kategori' => 'Pengawas', 'persen' => 2.0],
+            ],
+        ];
+
+        $raw = get_setting('shu_config', null, $this->conn);
+        if (!$raw) {
+            return $default;
+        }
+        $decoded = json_decode($raw, true);
+        if (!is_array($decoded)) {
+            return $default;
+        }
+
+        return [
+            'anggota_percent' => isset($decoded['anggota_percent']) ? (float)$decoded['anggota_percent'] : $default['anggota_percent'],
+            'pengurus_percent' => isset($decoded['pengurus_percent']) ? (float)$decoded['pengurus_percent'] : $default['pengurus_percent'],
+            'cadangan_percent' => isset($decoded['cadangan_percent']) ? (float)$decoded['cadangan_percent'] : $default['cadangan_percent'],
+            'pengurus_roles' => (isset($decoded['pengurus_roles']) && is_array($decoded['pengurus_roles']))
+                ? $decoded['pengurus_roles']
+                : $default['pengurus_roles'],
+        ];
+    }
+
+    /**
+     * Mengambil data lengkap Pembagian SHU (Anggota, Pengurus & Pengawas, Cadangan) untuk tahun tertentu.
+     *
+     * @param int $user_id
+     * @param int $tahun
+     * @param array|null $config
+     * @return array
+     */
+    public function getPembagianShuData(int $user_id, int $tahun, ?array $config = null): array
+    {
+        $cfg = $config ?? $this->getShuConfig();
+        $anggota_pct = (float)$cfg['anggota_percent'];
+        $pengurus_pct = (float)$cfg['pengurus_percent'];
+        $cadangan_pct = (float)$cfg['cadangan_percent'];
+
+        $lr = $this->getLabaRugiData($user_id, "{$tahun}-01-01", "{$tahun}-12-31");
+        $laba_bersih = (float)($lr['summary']['laba_bersih'] ?? 0);
+        $laba_pos = max(0.0, $laba_bersih);
+
+        $anggota_pool = round($laba_pos * ($anggota_pct / 100.0), 2);
+        $pengurus_pool = round($laba_pos * ($pengurus_pct / 100.0), 2);
+        $cadangan_pool = round($laba_pos * ($cadangan_pct / 100.0), 2);
+
+        // Rincian Pengurus & Pengawas
+        $pengurus_list = [];
+        $pengurus_configured_pct = 0.0;
+        $pengurus_configured_total = 0.0;
+        foreach ($cfg['pengurus_roles'] as $role) {
+            $pct = (float)($role['persen'] ?? 0);
+            $nominal = round($laba_pos * ($pct / 100.0), 2);
+            $pengurus_configured_pct += $pct;
+            $pengurus_configured_total += $nominal;
+            $pengurus_list[] = [
+                'jabatan' => $role['jabatan'] ?? '',
+                'nama' => $role['nama'] ?? '',
+                'kategori' => $role['kategori'] ?? 'Pengurus',
+                'persen' => $pct,
+                'nominal' => $nominal,
+            ];
+        }
+
+        // Total belanja seluruh anggota pada tahun terpilih
+        $stmt_tot = $this->conn->prepare("
+            SELECT COALESCE(SUM(p.total), 0) AS total_belanja_tahun
+            FROM penjualan p
+            JOIN anggota a ON a.id = p.customer_id
+            WHERE p.status = 'completed'
+              AND YEAR(p.tanggal_penjualan) = ?
+        ");
+        $stmt_tot->bind_param('i', $tahun);
+        $stmt_tot->execute();
+        $tot_row = stmt_fetch_assoc($stmt_tot);
+        $stmt_tot->close();
+        $total_belanja_tahun = (float)($tot_row['total_belanja_tahun'] ?? 0);
+
+        $stmt = $this->conn->prepare("
+            SELECT 
+                a.id, a.nama_lengkap, a.nomor_anggota,
+                COUNT(p.id) AS total_transaksi,
+                SUM(p.total) AS total_belanja
+            FROM anggota a
+            JOIN penjualan p ON a.id = p.customer_id
+            WHERE p.status = 'completed'
+              AND YEAR(p.tanggal_penjualan) = ?
+            GROUP BY a.id, a.nama_lengkap, a.nomor_anggota
+            ORDER BY total_belanja DESC, total_transaksi DESC
+        ");
+        $stmt->bind_param('i', $tahun);
+        $stmt->execute();
+        $members = stmt_fetch_all($stmt);
+        $stmt->close();
+
+        foreach ($members as &$m) {
+            $belanja = (float)$m['total_belanja'];
+            $porsi = ($total_belanja_tahun > 0) ? ($belanja / $total_belanja_tahun) : 0.0;
+            $m['porsi_persen'] = round($porsi * 100, 2);
+            $m['shu'] = round($porsi * $anggota_pool, 2);
+        }
+        unset($m);
+
+        $posted_journal = $this->getPostedShuJournal($user_id, $tahun);
+
+        return [
+            'config' => $cfg,
+            'members' => $members,
+            'pengurus_list' => $pengurus_list,
+            'summary' => [
+                'tahun' => $tahun,
+                'laba_bersih' => $laba_bersih,
+                'anggota_percent' => $anggota_pct,
+                'anggota_pool' => $anggota_pool,
+                'pengurus_percent' => $pengurus_pct,
+                'pengurus_pool' => $pengurus_pool,
+                'pengurus_configured_percent' => round($pengurus_configured_pct, 2),
+                'pengurus_configured_total' => round($pengurus_configured_total, 2),
+                'pengurus_sisa_pool' => round($pengurus_pool - $pengurus_configured_total, 2),
+                'cadangan_percent' => $cadangan_pct,
+                'cadangan_pool' => $cadangan_pool,
+                'total_belanja_tahun' => $total_belanja_tahun,
+                'posted_journal' => $posted_journal,
+            ],
+        ];
+    }
+
+    /**
+     * Mengecek apakah pembagian SHU untuk tahun tertentu sudah diposting ke jurnal.
+     *
+     * @param int $user_id
+     * @param int $tahun
+     * @return array|null
+     */
+    public function getPostedShuJournal(int $user_id, int $tahun): ?array
+    {
+        $pattern1 = "%Pembagian SHU Tahun {$tahun}%";
+        $pattern2 = "%Pembagian SHU Belanja Anggota Tahun {$tahun}%";
+        $pattern3 = "%[SHU-{$tahun}]%";
+        $stmt = $this->conn->prepare("
+            SELECT nomor_referensi, tanggal, SUM(debit) AS nominal
+            FROM general_ledger
+            WHERE user_id = ?
+              AND ref_type = 'jurnal'
+              AND (keterangan LIKE ? OR keterangan LIKE ? OR keterangan LIKE ?)
+            GROUP BY nomor_referensi, tanggal
+            ORDER BY tanggal DESC, MAX(id) DESC
+            LIMIT 1
+        ");
+        $stmt->bind_param('isss', $user_id, $pattern1, $pattern2, $pattern3);
+        $stmt->execute();
+        $row = stmt_fetch_assoc($stmt);
+        $stmt->close();
+
+        if (!$row) {
+            return null;
+        }
+
+        return [
+            'nomor_referensi' => $row['nomor_referensi'],
+            'tanggal' => $row['tanggal'],
+            'nominal' => (float)$row['nominal'],
+        ];
     }
 }

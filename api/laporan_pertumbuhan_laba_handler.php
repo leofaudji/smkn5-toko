@@ -24,16 +24,30 @@ try {
     $result = $repo->getPertumbuhanLabaData($user_id, $tahun, $view_mode, $compare);
 
     $report_data = [];
-    $laba_bersih_sebelumnya = 0;
+    $laba_bersih_sebelumnya = null;
 
-    foreach ($result as $row) {
+    if ($view_mode === 'monthly') {
+        $prev_dec = $repo->getLabaRugiData($user_id, ($tahun - 1) . '-12-01', ($tahun - 1) . '-12-31');
+        $prev_val = (float)$prev_dec['summary']['laba_bersih'];
+        if ($prev_val != 0) {
+            $laba_bersih_sebelumnya = $prev_val;
+        }
+    } elseif ($view_mode === 'quarterly') {
+        $prev_q4 = $repo->getLabaRugiData($user_id, ($tahun - 1) . '-10-01', ($tahun - 1) . '-12-31');
+        $prev_val = (float)$prev_q4['summary']['laba_bersih'];
+        if ($prev_val != 0) {
+            $laba_bersih_sebelumnya = $prev_val;
+        }
+    }
+
+    foreach ($result as $index => $row) {
         $laba_bersih = (float)$row['laba_bersih'];
 
         $pertumbuhan = 0;
-        if ($laba_bersih_sebelumnya != 0) {
+        if ($laba_bersih_sebelumnya !== null && $laba_bersih_sebelumnya != 0) {
             $pertumbuhan = (($laba_bersih - $laba_bersih_sebelumnya) / abs($laba_bersih_sebelumnya)) * 100;
-        } elseif ($laba_bersih != 0) {
-            $pertumbuhan = 100.0;
+        } elseif ($index > 0 && $laba_bersih != 0) {
+            $pertumbuhan = ($laba_bersih > 0) ? 100.0 : -100.0;
         }
 
         $pertumbuhan_yoy = 0;

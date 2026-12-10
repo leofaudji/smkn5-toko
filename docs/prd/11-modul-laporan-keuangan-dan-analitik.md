@@ -42,6 +42,7 @@ Modul ini adalah pusat pelaporan eksekutif yang mengubah jutaan baris data trans
    - Analisis agregat performa keuntungan berdasarkan kategori barang (Makanan, Minuman, ATK, Seragam, dll).
 4. **Laporan Pertumbuhan Laba & Sales Growth:**
    - Grafik tren komparatif bulanan/tahunan untuk mengukur tren penjualan dan profitabilitas.
+   - Perhitungan laba mengecualikan jurnal penutup (`Jurnal Penutup Periode%`), dan pertumbuhan MoM/QoQ periode awal tahun membandingkan terhadap periode akhir tahun sebelumnya (Desember/Q4) bila tersedia.
 
 ### 2.3. Laporan Piutang Anggota & Jatuh Tempo
 - Rekapitulasi saldo piutang belanja per anggota.

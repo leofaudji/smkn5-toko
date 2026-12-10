@@ -12,12 +12,12 @@ async function loadLeaderboard() {
     const thStat2 = document.getElementById('th-stat-2');
     
     if (currentCategory === 'shoppers') {
-        filterContainer.style.visibility = 'visible';
+        filterContainer.classList.remove('hidden');
         listSubtitle.textContent = 'Top Members by Spending';
         thStat1.textContent = 'Total Belanja';
         thStat2.textContent = 'Trx';
     } else {
-        filterContainer.style.visibility = 'hidden';
+        filterContainer.classList.add('hidden');
         listSubtitle.textContent = 'Top Members by WB Punctuality';
         thStat1.textContent = 'Points';
         thStat2.textContent = 'Total Setor';

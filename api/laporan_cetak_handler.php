@@ -41,6 +41,7 @@ require_once PROJECT_ROOT . '/includes/ReportBuilders/LaporanPembelianReportBuil
 require_once PROJECT_ROOT . '/includes/ReportBuilders/LaporanPersediaanReportBuilder.php';
 require_once PROJECT_ROOT . '/includes/ReportBuilders/LaporanStokReportBuilder.php';
 require_once PROJECT_ROOT . '/includes/ReportBuilders/AnalisisStokReorderReportBuilder.php';
+require_once PROJECT_ROOT . '/includes/ReportBuilders/PembagianShuReportBuilder.php';
 
 $conn = Database::getInstance()->getConnection();
 
@@ -129,6 +130,7 @@ $builder_map = [
     'laporan-persediaan' => LaporanPersediaanReportBuilder::class,
     'laporan-stok' => LaporanStokReportBuilder::class,
     'simpanan_member' => LaporanSimpananMemberReportBuilder::class,
+    'pembagian-shu' => PembagianShuReportBuilder::class,
 ];
 
 try {

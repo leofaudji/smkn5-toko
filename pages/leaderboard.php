@@ -39,10 +39,10 @@ if (!isset($_SERVER['HTTP_X_SPA_REQUEST'])) {
 
     <!-- Main Elegant List -->
     <div class="bg-white dark:bg-gray-900 rounded-xl shadow-sm border border-gray-100 dark:border-gray-800 overflow-hidden">
-        <div class="overflow-x-auto">
+        <div class="max-h-[60vh] overflow-y-auto overflow-x-auto">
             <table class="w-full text-left border-collapse">
-                <thead>
-                    <tr class="text-[10px] font-bold text-gray-400 uppercase tracking-widest bg-gray-50/50 dark:bg-gray-800/50">
+                <thead class="sticky top-0 z-10 bg-gray-50 dark:bg-gray-800 shadow-sm">
+                    <tr class="text-[10px] font-bold text-gray-400 uppercase tracking-widest">
                         <th class="px-6 py-4 w-16 text-center">#</th>
                         <th class="px-6 py-4">Nama Anggota</th>
                         <th id="th-stat-1" class="px-6 py-4 text-right">Kontribusi</th>

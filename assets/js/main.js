@@ -510,6 +510,10 @@ function runPageScripts(path) {
         loadScript(`${basePath}/assets/js/leaderboard.js`)
             .then(() => typeof initLeaderboardPage === 'function' ? initLeaderboardPage() : loadLeaderboard())
             .catch(err => console.error(err));
+    } else if (cleanPath === '/pembagian-shu') {
+        loadScript(`${basePath}/assets/js/pembagian_shu.js`)
+            .then(() => typeof initPembagianShuPage === 'function' ? initPembagianShuPage() : loadPembagianShu())
+            .catch(err => console.error(err));
     } else if (cleanPath === '/penjualan') {
         loadScript(`${basePath}/assets/js/penjualan.js`)
             .then(() => initPenjualanPage())

@@ -105,6 +105,7 @@ $router->get('/laporan-harian', 'pages/laporan_harian.php', ['auth']);
 $router->get('/audit-saldo', 'pages/audit_saldo.php', ['auth']);
 $router->get('/audit-transaksi', 'pages/audit_transaksi.php', ['auth']);
 $router->get('/leaderboard', 'pages/leaderboard.php', ['auth']);
+$router->get('/pembagian-shu', 'pages/pembagian_shu.php', ['auth']);
 
 $router->get('/buku-besar', 'pages/buku_besar.php', ['auth']);
 $router->get('/changelog', 'pages/changelog.php', ['auth']);
@@ -242,6 +243,8 @@ $router->post('/api/member/profile', 'api/ksp/member_profile_handler.php'); // A
 
 $router->get('/api/laporan-pertumbuhan-laba-sales', 'api/laporan_pertumbuhan_laba_sales_handler.php', ['auth']);
 $router->get('/api/leaderboard', 'api/leaderboard_handler.php', ['auth']);
+$router->get('/api/pembagian-shu', 'api/pembagian_shu_handler.php', ['auth']);
+$router->post('/api/pembagian-shu', 'api/pembagian_shu_handler.php', ['auth']);
 $router->get('/api/audit-transaksi', 'api/audit_transaksi_handler.php', ['auth']);
 $router->post('/api/audit-transaksi', 'api/audit_transaksi_handler.php', ['auth']);
 
