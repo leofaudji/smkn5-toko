@@ -11,6 +11,9 @@ if (!isset($_SESSION['loggedin']) || $_SESSION['loggedin'] !== true) {
 $conn = Database::getInstance()->getConnection();
 $role = $_SESSION['role'];
 $user_id = 1; // Semua user mengakses data yang sama
+$new_logo_path = null;
+$new_logo_db_path = null;
+$old_logo_path_to_delete = null;
 
 try {
     if ($_SERVER['REQUEST_METHOD'] === 'GET') {
@@ -158,6 +161,10 @@ try {
             throw new Exception("Akses ditolak. Hanya admin yang dapat mengubah pengaturan.");
         }
 
+        if (!empty($_SERVER['CONTENT_LENGTH']) && empty($_POST) && empty($_FILES)) {
+            throw new Exception("Data pengaturan terlalu besar untuk diunggah. Kurangi ukuran file atau hubungi administrator.");
+        }
+
         // Handle Cash Flow Mapping Save
         if (isset($_POST['cf_mapping'])) {
             $mappings = $_POST['cf_mapping'];
@@ -177,40 +184,56 @@ try {
         $conn->begin_transaction();
 
         // --- Handle Logo Upload ---
-        if (isset($_FILES['app_logo']) && $_FILES['app_logo']['error'] === UPLOAD_ERR_OK) {
+        if (isset($_FILES['app_logo']) && $_FILES['app_logo']['error'] !== UPLOAD_ERR_NO_FILE) {
             $file = $_FILES['app_logo'];
+            if ($file['error'] !== UPLOAD_ERR_OK) {
+                if ($file['error'] === UPLOAD_ERR_INI_SIZE || $file['error'] === UPLOAD_ERR_FORM_SIZE) {
+                    throw new Exception("Ukuran file logo terlalu besar. Maksimal 1MB.");
+                }
+                throw new Exception("Logo gagal diunggah (kode error: " . (int)$file['error'] . "). Silakan coba lagi.");
+            }
+
+            if ($file['size'] <= 0 || $file['size'] > 1 * 1024 * 1024) {
+                throw new Exception("Ukuran file logo tidak valid. Maksimal 1MB.");
+            }
+
+            $image_info = @getimagesize($file['tmp_name']);
+            $extension_by_type = [
+                'image/png' => 'png',
+                'image/jpeg' => 'jpg'
+            ];
+            $file_type = $image_info['mime'] ?? '';
+            if (!isset($extension_by_type[$file_type])) {
+                throw new Exception("Tipe file logo tidak diizinkan. Gunakan file PNG atau JPG.");
+            }
+
             $upload_dir = PROJECT_ROOT . '/uploads/settings/';
             if (!is_dir($upload_dir)) {
                 if (!mkdir($upload_dir, 0775, true)) {
                     throw new Exception("Gagal membuat direktori upload.");
                 }
             }
-
-            // Validasi file
-            if ($file['size'] > 1 * 1024 * 1024) throw new Exception("Ukuran file logo terlalu besar. Maksimal 1MB.");
-            $allowed_types = ['image/png', 'image/jpeg'];
-            $file_type = mime_content_type($file['tmp_name']);
-            if (!in_array($file_type, $allowed_types)) throw new Exception("Tipe file logo tidak diizinkan. Gunakan file PNG atau JPG.");
-
-            // Hapus logo lama jika ada
-            $old_logo_path = get_setting('app_logo');
-            if ($old_logo_path && file_exists(PROJECT_ROOT . '/' . $old_logo_path)) {
-                unlink(PROJECT_ROOT . '/' . $old_logo_path);
+            if (!is_writable($upload_dir)) {
+                throw new Exception("Direktori upload logo tidak dapat ditulisi. Periksa izin folder uploads/settings.");
             }
 
-            // Buat nama file yang aman dan pindahkan
-            $extension = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
-            $safe_filename = 'app_logo_' . uniqid() . '.' . $extension;
+            $old_logo_path = get_setting('app_logo');
+            $safe_filename = 'app_logo_' . uniqid() . '.' . $extension_by_type[$file_type];
             $destination = $upload_dir . $safe_filename;
             $db_path = 'uploads/settings/' . $safe_filename;
 
-            if (!move_uploaded_file($file['tmp_name'], $destination)) throw new Exception("Gagal memindahkan file logo yang diunggah.");
+            if (!move_uploaded_file($file['tmp_name'], $destination)) {
+                throw new Exception("Gagal memindahkan file logo yang diunggah. Periksa izin folder uploads/settings.");
+            }
+            $new_logo_path = $destination;
+            $new_logo_db_path = $db_path;
 
             // Simpan path baru ke database
             $stmt_logo = $conn->prepare("INSERT INTO settings (setting_key, setting_value) VALUES ('app_logo', ?) ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)");
             $stmt_logo->bind_param("s", $db_path);
             $stmt_logo->execute();
             $stmt_logo->close();
+            $old_logo_path_to_delete = $old_logo_path;
         }
 
         // --- Handle Iuran Bulanan Change ---
@@ -366,6 +389,17 @@ try {
         }
 
         $conn->commit();
+        if (
+            $old_logo_path_to_delete &&
+            $old_logo_path_to_delete !== $new_logo_db_path &&
+            strpos(str_replace('\\', '/', $old_logo_path_to_delete), 'uploads/settings/') === 0
+        ) {
+            $old_logo_full_path = PROJECT_ROOT . '/' . $old_logo_path_to_delete;
+            if (is_file($old_logo_full_path) && !unlink($old_logo_full_path)) {
+                error_log("Gagal menghapus logo lama: " . $old_logo_full_path);
+            }
+        }
+        $new_logo_path = null;
         log_activity($_SESSION['username'], 'Update Pengaturan', 'Pengaturan aplikasi telah diperbarui.');
         echo json_encode(['status' => 'success', 'message' => 'Pengaturan berhasil disimpan.']);
 
@@ -374,6 +408,9 @@ try {
     }
 } catch (Exception $e) {
     if (isset($conn) && method_exists($conn, 'in_transaction') && $conn->in_transaction()) $conn->rollback();
+    if ($new_logo_path && is_file($new_logo_path) && !unlink($new_logo_path)) {
+        error_log("Gagal membersihkan logo baru setelah penyimpanan gagal: " . $new_logo_path);
+    }
     http_response_code(400);
     echo json_encode(['status' => 'error', 'message' => $e->getMessage()]);
 }

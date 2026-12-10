@@ -2,6 +2,11 @@
 
 Seluruh pembaruan dan perbaikan pada aplikasi akan dicatat di sini untuk memudahkan Anda mengetahui fitur terbaru.
  
+## [2.0.4] - 2026-12-10
+### PERBAIKAN BUG
+- Memperjelas penanganan kegagalan unggah logo pada Pengaturan, termasuk batas ukuran request dan izin direktori penyimpanan.
+- Mempertahankan logo lama sampai logo baru berhasil disimpan, serta memvalidasi isi gambar dan menggunakan ekstensi file berdasarkan tipe gambar sebenarnya.
+
 ## [2.0.3] - 2026-12-07
 ### FITUR BARU
 - **Menu Baru Pembagian SHU (`/pembagian-shu`)**: Memindahkan perhitungan SHU Anggota dari Loyalty Leaderboard ke menu khusus **Pembagian SHU** dengan alokasi default yang dapat dikonfigurasi (**40% Anggota**, **20% Pengurus & Pengawas**, **40% Cadangan**), rincian persentase Pengurus & Pengawas yang dapat dikustomisasi (tersimpan di `settings`), pencarian anggota, *vertical scrolling*, **Export PDF** (`PembagianShuReportBuilder` dengan header tabel berulang & kolom tanda tangan), **Export CSV** (`laporan_cetak_csv_handler.php`), badge status **`Belum Terposting` / `Sudah Terposting`**, **Posting ke Jurnal Keuangan**, **Batalkan Posting** dengan modal konfirmasi, serta tab **Riwayat Pembagian** (`shu_history`) dengan *snapshot* detail penerima (`pages/pembagian_shu.php`, `assets/js/pembagian_shu.js`, `api/pembagian_shu_handler.php`).

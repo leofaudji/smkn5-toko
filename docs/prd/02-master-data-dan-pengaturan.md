@@ -4,7 +4,7 @@
 |:---|:---|
 | **Modul** | Master Data, Bagan Akun (COA), Saldo Awal & Pengaturan Sistem |
 | **Versi Dokumen** | 2.1.0 |
-| **Tanggal Efektif** | 2026-10-02 |
+| **Tanggal Efektif** | 2026-12-10 |
 | **Status** | Active / Production Standard |
 
 ---
@@ -30,6 +30,8 @@ Modul ini adalah pondasi konfigurasi bisnis dari aplikasi Toko & Koperasi SMKN 5
    - Komparasi realisasi pengeluaran terhadap pagu anggaran untuk *early warning* over-budget.
 4. **Pengaturan Sistem & Pemetaan Akun (Default Account Mapping):**
    - Identitas Koperasi: Nama, Alamat, Nomor Telepon, Logo, dan Catatan Kaki (*Receipt Footer*).
+   - Logo aplikasi diunggah melalui `POST /api/settings` sebagai `multipart/form-data`; format yang diterima PNG/JPG dengan ukuran maksimal 1MB.
+   - Validasi memeriksa isi gambar, batas ukuran, status upload PHP, dan izin direktori `uploads/settings/`. File logo lama hanya dibersihkan setelah path logo baru berhasil disimpan; kegagalan upload atau penyimpanan mempertahankan logo lama.
    - Prefix Nomor Transaksi otomatis: No Struk (`TRX-`), Pembelian (`PO-`), Jurnal (`JU-`), Kas Masuk/Keluar (`KM-`/`KK-`).
    - Pemetaan Akun Otomatis:
      - Akun Kas Utama
@@ -130,3 +132,4 @@ CREATE TABLE `anggaran` (
    $$\sum \text{Debit Saldo Awal} - \sum \text{Kredit Saldo Awal} = 0$$
    Jika selisih tidak nol, sistem menampilkan peringatan dan mencegah penyimpanan.
 3. **Sentralisasi Struk Kasir:** Perubahan nama toko, alamat, dan pesan footer pada menu Pengaturan langsung berefleksi secara real-time pada template struk cetak [api/laporan_cetak_handler.php](file:///d:/laragon/www/smkn5-toko/api/laporan_cetak_handler.php) tanpa perlu compile ulang.
+4. **Upload Logo:** Request pengaturan umum menggunakan `multipart/form-data` dengan file opsional `app_logo`. Gambar harus benar-benar PNG/JPEG dan maksimal 1MB. Respons gagal mengembalikan `{ "status": "error", "message": "..." }`; logo yang tersimpan sebelumnya tidak dihapus jika upload atau penyimpanan logo baru gagal.
