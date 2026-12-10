@@ -45,7 +45,7 @@ require_once __DIR__ . '/includes/bootstrap.php';
                 <img src="<?= htmlspecialchars(base_url(get_setting('app_logo', 'assets/img/logo.png')), ENT_QUOTES, 'UTF-8') ?>" alt="<?= htmlspecialchars(get_setting('app_name', 'Aplikasi Keuangan'), ENT_QUOTES, 'UTF-8') ?>" class="h-16 w-auto object-contain">
                 <div class="min-w-0">
                     <span class="block truncate text-sm font-extrabold tracking-tight text-slate-900"><?= htmlspecialchars(get_setting('app_name', 'Aplikasi Keuangan'), ENT_QUOTES, 'UTF-8') ?></span>
-                    <span class="text-[11px] font-medium text-slate-500">Sistem Toko</span>
+                    <span class="text-[11px] font-medium text-slate-500">Sistem Toko & Keuangan</span>
                 </div>
             </div>
 
