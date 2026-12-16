@@ -203,9 +203,13 @@ check_permission('konsinyasi', 'menu'); // Reuse consignment permission
                     </tr>
                 </thead>
                 <tbody id="pk-history-table-body" class="bg-white dark:bg-gray-800 divide-y divide-gray-100 dark:divide-gray-700">
-                    <tr><td colspan="4" class="text-center py-20 text-gray-400">Memuat data histori...</td></tr>
+                    <tr><td colspan="5" class="text-center py-20 text-gray-400">Klik tab Riwayat Pelunasan untuk memuat data.</td></tr>
                 </tbody>
             </table>
+        </div>
+        <div id="pk-history-pagination" class="px-6 py-4 border-t border-gray-100 dark:border-gray-700 flex flex-col sm:flex-row justify-between items-center gap-3">
+            <div id="pk-history-pagination-info" class="text-sm text-gray-500 dark:text-gray-400"></div>
+            <div id="pk-history-pagination-links"></div>
         </div>
     </div>
 </div>

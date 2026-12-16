@@ -58,6 +58,7 @@ function render_collapsible_menu($id, $icon, $text, $items) {
         
         // Cek apakah item ini adalah grup (nested collapse)
         if (isset($item['children']) && is_array($item['children'])) {
+            $nested_vertical_line_height = $is_last ? 'h-3.5' : 'h-full';
             $nested_html = '';
             $nested_total = count($item['children']);
             foreach ($item['children'] as $n_index => $n_item) {
@@ -67,8 +68,8 @@ function render_collapsible_menu($id, $icon, $text, $items) {
                 $nested_html .= '
                 <div class="relative">
                     <div class="absolute left-[3.25rem] top-0 ' . $n_vertical_line_height . ' w-px bg-gray-300 dark:bg-gray-600"></div>
-                    <div class="absolute left-[3.25rem] top-1/2 w-4 h-px bg-gray-300 dark:bg-gray-600"></div>
-                    <a href="' . base_url($n_item['url']) . '" class="flex items-center ml-[4.5rem] px-3 py-1.5 text-sm font-normal rounded-lg text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700/50 hover:text-primary dark:hover:text-primary-400 transition-colors">
+                    <div class="absolute left-[3.25rem] top-1/2 w-3.5 h-px bg-gray-300 dark:bg-gray-600"></div>
+                    <a href="' . base_url($n_item['url']) . '" class="flex items-center text-left leading-snug ml-[4.25rem] px-2.5 py-1.5 text-[13px] font-normal rounded-lg text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700/50 hover:text-primary dark:hover:text-primary-400 transition-colors">
                         ' . $n_item['label'] . '
                     </a>
                 </div>';
@@ -76,12 +77,12 @@ function render_collapsible_menu($id, $icon, $text, $items) {
 
             $items_html .= '
             <div class="relative">
-                <div class="absolute left-6 top-0 ' . $vertical_line_height . ' w-px bg-gray-300 dark:bg-gray-600"></div>
-                <div class="absolute left-6 top-3.5 w-5 h-px bg-gray-300 dark:bg-gray-600"></div>
+                <div class="absolute left-6 top-0 ' . $nested_vertical_line_height . ' w-px bg-gray-300 dark:bg-gray-600"></div>
+                <div class="absolute left-6 top-3.5 w-4 h-px bg-gray-300 dark:bg-gray-600"></div>
                 <div data-controller="collapse">
-                    <button onclick="toggleCollapse(this)" class="w-full flex items-center justify-between ml-11 px-3 py-1.5 text-sm font-normal rounded-lg text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700/50 hover:text-primary dark:hover:text-primary-400 transition-colors pr-4" style="width: calc(100% - 2.75rem);">
-                        <span>' . $item['label'] . '</span>
-                        <i class="bi bi-chevron-down transform transition-transform duration-200 text-xs"></i>
+                    <button onclick="toggleCollapse(this)" class="w-full flex items-center justify-between text-left ml-10 px-2.5 py-1.5 text-[13px] font-medium rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700/50 hover:text-primary dark:hover:text-primary-400 transition-colors pr-3" style="width: calc(100% - 2.5rem);">
+                        <span class="text-left leading-snug truncate">' . $item['label'] . '</span>
+                        <i class="bi bi-chevron-down transform transition-transform duration-200 text-xs flex-shrink-0 ml-1"></i>
                     </button>
                     <div class="collapse-content hidden">' . $nested_html . '</div>
                 </div>

@@ -61,8 +61,9 @@ function initPelunasanKonsinyasiPage() {
     }
 
     let originalData = [];
-    let historyData = [];
-    let apiDebugInfo = null;
+    let historyLoaded = false;
+    let historyPage = 1;
+    let historySearchTimer = null;
     const currencyFormatter = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 });
 
     // Initialize Flatpickr
@@ -192,11 +193,10 @@ function initPelunasanKonsinyasiPage() {
         const end = filterDateAkhir ? filterDateAkhir.value : '';
         
         try {
-            const [debtRes, supplierRes, coaRes, historyRes] = await Promise.all([
+            const [debtRes, supplierRes, coaRes] = await Promise.all([
                 fetch(`${basePath}/api/konsinyasi?action=get_debt_summary_report&start_date=${start}&end_date=${end}&_=${Date.now()}`),
                 fetch(`${basePath}/api/konsinyasi?action=list_suppliers&_=${Date.now()}`),
-                fetch(`${basePath}/api/coa?_=${Date.now()}`),
-                fetch(`${basePath}/api/konsinyasi?action=list_payments&_=${Date.now()}`)
+                fetch(`${basePath}/api/coa?_=${Date.now()}`)
             ]);
 
             // Handle Debt Data
@@ -212,6 +212,9 @@ function initPelunasanKonsinyasiPage() {
                 const supplierResult = await supplierRes.json();
                 if (paySupplierSelect) {
                     paySupplierSelect.innerHTML = '<option value="">-- Pilih Pemasok --</option>';
+                    if (filterHistorySupplier) {
+                        filterHistorySupplier.innerHTML = '<option value="">Semua Pemasok</option>';
+                    }
                     (supplierResult.data || []).forEach(s => {
                         const opt = document.createElement('option');
                         opt.value = s.id; opt.textContent = s.nama_pemasok;
@@ -242,17 +245,57 @@ function initPelunasanKonsinyasiPage() {
                 }
             } catch (e) { console.error('Error loading COA:', e); }
 
-            // Handle History Data
-            try {
-                const historyResult = await historyRes.json();
-                historyData = historyResult.data || [];
-                apiDebugInfo = { status: historyResult.status, count: historyData.length };
-                renderHistoryTable(historyData, apiDebugInfo);
-            } catch (e) { console.error('Error loading history:', e); }
-
+            if (typeof window.initSearchableSelects === 'function') {
+                window.initSearchableSelects(document.getElementById('main-content') || document);
+            }
         } catch (error) {
             console.error('Core loading error:', error);
             showToast('Gagal memuat data.', 'error');
+        }
+    }
+
+    async function loadHistory(page = 1) {
+        if (!historyTableBody) return;
+        historyPage = page;
+        const term = searchHistoryInput ? searchHistoryInput.value.trim() : '';
+        const supplierName = filterHistorySupplier ? filterHistorySupplier.value : '';
+
+        historyTableBody.innerHTML = '<tr><td colspan="5" class="text-center py-12 text-gray-400"><div class="animate-spin rounded-full h-6 w-6 border-b-2 border-primary mx-auto mb-2"></div>Memuat riwayat pelunasan...</td></tr>';
+
+        try {
+            const params = new URLSearchParams({
+                action: 'list_payments',
+                page: page,
+                limit: 20,
+                search: term,
+                supplier: supplierName,
+                _: Date.now()
+            });
+            const res = await fetch(`${basePath}/api/konsinyasi?${params.toString()}`);
+            const result = await res.json();
+            const rows = result.data || [];
+            const pagination = result.pagination || { current_page: 1, limit: 20, total_records: rows.length, total_pages: 1 };
+
+            historyLoaded = true;
+            renderHistoryTable(rows, { status: result.status, count: pagination.total_records });
+
+            const infoEl = document.getElementById('pk-history-pagination-info');
+            const linksEl = document.getElementById('pk-history-pagination-links');
+            if (infoEl) {
+                if (pagination.total_records === 0) {
+                    infoEl.textContent = 'Menampilkan 0 data';
+                } else {
+                    const startIdx = (pagination.current_page - 1) * pagination.limit + 1;
+                    const endIdx = Math.min(pagination.current_page * pagination.limit, pagination.total_records);
+                    infoEl.textContent = `Menampilkan ${startIdx} - ${endIdx} dari ${pagination.total_records} riwayat`;
+                }
+            }
+            if (linksEl && typeof renderPagination === 'function') {
+                renderPagination(linksEl, pagination, loadHistory);
+            }
+        } catch (e) {
+            console.error('Error loading history:', e);
+            historyTableBody.innerHTML = '<tr><td colspan="5" class="text-center py-12 text-red-500">Gagal memuat riwayat pelunasan.</td></tr>';
         }
     }
 
@@ -266,28 +309,21 @@ function initPelunasanKonsinyasiPage() {
     }
 
     function applyHistoryFilters() {
-        const term = searchHistoryInput ? searchHistoryInput.value.toLowerCase() : '';
-        const supplierName = filterHistorySupplier ? filterHistorySupplier.value : '';
-
-        let filtered = historyData;
-
-        if (supplierName) {
-            filtered = filtered.filter(h => (h.nama_pemasok || '') === supplierName);
-        }
-
-        if (term) {
-            filtered = filtered.filter(h => 
-                (h.nama_pemasok || '').toLowerCase().includes(term) || 
-                (h.keterangan || '').toLowerCase().includes(term)
-            );
-        }
-        renderHistoryTable(filtered, apiDebugInfo);
+        clearTimeout(historySearchTimer);
+        historySearchTimer = setTimeout(() => loadHistory(1), 300);
     }
+
+    // Lazy-load Riwayat saat tab Riwayat diklik
+    document.getElementById('pk-btn-history')?.addEventListener('click', () => {
+        if (!historyLoaded) {
+            loadHistory(1);
+        }
+    });
 
     // Event Listeners
     if (searchSupplierInput) searchSupplierInput.addEventListener('input', applyFilters);
     if (searchHistoryInput) searchHistoryInput.addEventListener('input', applyHistoryFilters);
-    if (filterHistorySupplier) filterHistorySupplier.addEventListener('change', applyHistoryFilters);
+    if (filterHistorySupplier) filterHistorySupplier.addEventListener('change', () => loadHistory(1));
     if (document.getElementById('pk-filter-only-debt')) document.getElementById('pk-filter-only-debt').addEventListener('change', applyFilters);
 
     balanceTableBody.addEventListener('click', (e) => {
@@ -315,6 +351,7 @@ function initPelunasanKonsinyasiPage() {
                 showToast(result.message, result.status === 'success' ? 'success' : 'error');
                 if (result.status === 'success') {
                     payForm.reset();
+                    historyLoaded = false;
                     loadData();
                 }
             } catch (error) { showToast('Gagal memproses pembayaran.', 'error'); }
@@ -353,7 +390,9 @@ function initPelunasanKonsinyasiPage() {
 
                 if (res.status === 'success') {
                     showToast(res.message, 'success');
+                    historyLoaded = false;
                     loadData();
+                    loadHistory(historyPage);
                 } else {
                     showToast(res.message, 'error');
                 }

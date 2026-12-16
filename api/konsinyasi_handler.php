@@ -23,32 +23,85 @@ try {
         $result = $conn->query("SELECT * FROM suppliers WHERE user_id = $user_id ORDER BY nama_pemasok ASC");
         send_json_response($result->fetch_all(MYSQLI_ASSOC), $cache_key, 3600);
     } elseif ($action === 'list_payments') {
-        $cache_key = "report:consignment:payments:{$user_id}";
+        $page     = max(1, (int) ($_GET['page'] ?? 1));
+        $limit    = max(1, min(100, (int) ($_GET['limit'] ?? 20)));
+        $offset   = ($page - 1) * $limit;
+        $search   = trim($_GET['search'] ?? '');
+        $supplier = trim($_GET['supplier'] ?? '');
+
+        $cache_key = "report:consignment:payments:{$user_id}:" . md5("{$page}_{$limit}_{$search}_{$supplier}");
         check_redis_cache($cache_key);
 
         $payable_acc_id = get_setting('consignment_payable_account', null, $conn);
         if (empty($payable_acc_id)) {
-            echo json_encode(['status' => 'success', 'data' => [], 'debug' => 'Account ID not set']);
+            echo json_encode(['status' => 'success', 'data' => [], 'pagination' => ['current_page' => 1, 'limit' => $limit, 'total_records' => 0, 'total_pages' => 1]]);
             exit;
         }
+        $payable_acc_id = (int) $payable_acc_id;
+
+        $where  = "gl.user_id = ? AND gl.account_id = ? AND gl.nomor_referensi LIKE 'CPY-%'";
+        $types  = 'ii';
+        $params = [$user_id, $payable_acc_id];
+
+        if ($supplier !== '') {
+            $where .= " AND gl.keterangan LIKE ?";
+            $types .= 's';
+            $params[] = '%ke ' . $supplier . '%';
+        }
+        if ($search !== '') {
+            $where .= " AND (gl.keterangan LIKE ? OR gl.nomor_referensi LIKE ?)";
+            $types .= 'ss';
+            $likeSearch = '%' . $search . '%';
+            $params[] = $likeSearch;
+            $params[] = $likeSearch;
+        }
+
+        $stmt_count = $conn->prepare("
+            SELECT COUNT(*) AS total FROM (
+                SELECT 1
+                FROM general_ledger gl
+                WHERE $where
+                GROUP BY gl.tanggal, gl.keterangan, gl.nomor_referensi
+            ) AS grouped_payments
+        ");
+        $stmt_count->bind_param($types, ...$params);
+        $stmt_count->execute();
+        $total_records = (int) (stmt_fetch_assoc($stmt_count)['total'] ?? 0);
+        $stmt_count->close();
+
+        $data_types  = $types . 'ii';
+        $data_params = array_merge($params, [$limit, $offset]);
 
         $stmt = $conn->prepare("
-            SELECT gl.tanggal, gl.keterangan, gl.nomor_referensi, SUM(gl.debit - gl.kredit) as jumlah, s.nama_pemasok
+            SELECT
+                gl.tanggal,
+                gl.keterangan,
+                gl.nomor_referensi,
+                SUM(gl.debit - gl.kredit) AS jumlah,
+                COALESCE(s.nama_pemasok, SUBSTRING_INDEX(SUBSTRING_INDEX(gl.keterangan, 'ke ', -1), ' -', 1)) AS nama_pemasok
             FROM general_ledger gl
-            LEFT JOIN suppliers s ON (
-                SUBSTRING_INDEX(SUBSTRING_INDEX(gl.keterangan, 'ke ', -1), ' -', 1) = s.nama_pemasok
-                OR gl.keterangan LIKE CONCAT('%ke ', s.nama_pemasok, '%')
-            )
-            WHERE gl.account_id = ? AND gl.nomor_referensi LIKE 'CPY-%'
-            GROUP BY gl.tanggal, gl.keterangan, s.nama_pemasok, gl.nomor_referensi
+            LEFT JOIN suppliers s
+                ON s.user_id = gl.user_id
+               AND s.nama_pemasok = SUBSTRING_INDEX(SUBSTRING_INDEX(gl.keterangan, 'ke ', -1), ' -', 1)
+            WHERE $where
+            GROUP BY gl.tanggal, gl.keterangan, gl.nomor_referensi, s.nama_pemasok
             ORDER BY gl.tanggal DESC, gl.nomor_referensi DESC
+            LIMIT ? OFFSET ?
         ");
-        $stmt->bind_param('i', $payable_acc_id);
+        $stmt->bind_param($data_types, ...$data_params);
         $stmt->execute();
         $data = stmt_fetch_all($stmt);
         $stmt->close();
 
-        send_json_response($data, $cache_key, 600);
+        send_json_response([
+            'data' => $data,
+            'pagination' => [
+                'current_page' => $page,
+                'limit' => $limit,
+                'total_records' => $total_records,
+                'total_pages' => max(1, (int) ceil($total_records / $limit))
+            ]
+        ], $cache_key, 600);
     } elseif ($action === 'save_supplier') {
         $id = (int) ($_POST['id'] ?? 0);
         $nama = trim($_POST['nama_pemasok'] ?? '');

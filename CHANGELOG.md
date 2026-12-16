@@ -9,6 +9,8 @@ Seluruh pembaruan, peningkatan, dan perbaikan aplikasi dicatat di sini agar Anda
 - **Filter Metode Bayar di Laporan Penjualan**: Menambahkan filter metode bayar (termasuk **Voucher**) pada halaman Laporan Penjualan untuk memudahkan rekapitulasi pemakaian voucher anggota.
 
 ### PENINGKATAN
+- **Optimasi Performa Pelunasan Konsinyasi**: Menambahkan *lazy-load* pada tab Riwayat Pelunasan (hanya dimuat saat tab dibuka), pagination 20 data per halaman, serta optimasi pencarian riwayat pembayaran agar halaman tidak lambat saat data sudah banyak.
+- **Peningkatan UI/UX & Komponen Form Modern**: Memperbarui jenis huruf aplikasi menggunakan *Plus Jakarta Sans*, menyempurnakan tampilan pemilih tanggal (*date picker*) agar lebih modern di mode terang maupun gelap, serta menambahkan fitur **dropdown auto-ketik** (ketik langsung untuk mencari akun, anggota, pemasok, atau kategori).
 - **Menu Laporan Lebih Terstruktur**: Mengelompokkan sub-menu Laporan ke dalam 4 kategori (**Penjualan**, **Pembelian & Stok**, **Pertumbuhan & Analisis**, serta **Keuangan & Audit**) agar lebih mudah dicari.
 - **Tampilan Catatan Perubahan Minimalis**: Menyederhanakan tampilan halaman Catatan Perubahan agar lebih ringkas, bersih, dan nyaman dibaca.
 

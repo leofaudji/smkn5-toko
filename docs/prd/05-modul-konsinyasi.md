@@ -32,6 +32,7 @@ Koperasi sekolah sering menerima titipan makanan ringan, minuman, atau kerajinan
    - Pilihan pelunasan fleksibel: Bayar sebagian atau bayar seluruh tagihan yang belum lunas.
    - Pemilihan akun kas/bank sumber pembayaran pelunasan.
    - Cetak bukti pembayaran pelunasan konsinyasi resmi sebagai tanda terima supplier.
+   - Tab Riwayat Pelunasan menggunakan *lazy-load* (baru dimuat saat tab dibuka), pencarian/filter server, dan pagination (20 data per halaman) untuk performa optimal.
 
 ---
 

@@ -285,6 +285,9 @@ async function navigate(url, pushState = true) {
 
 
         runPageScripts(new URL(url).pathname); // Run scripts for the new page
+        if (typeof window.initSearchableSelects === 'function') {
+            setTimeout(() => window.initSearchableSelects(mainContent), 80);
+        }
 
         // Handle hash for scrolling to a specific item
         const hash = new URL(url).hash;
@@ -1152,3 +1155,51 @@ function formatNumber(value) {
     if (typeof value !== 'number') return value;
     return new Intl.NumberFormat('id-ID').format(value);
 }
+
+/**
+ * Inisialisasi otomatis Tom Select (dropdown auto-ketik) untuk <select> dengan >= 6 opsi
+ * atau atribut data-searchable="true", sekaligus menjaga sinkronisasi saat opsi/value diubah via JS.
+ */
+window.initSearchableSelects = function (root = document) {
+    if (typeof TomSelect === 'undefined' || !root) return;
+
+    const selects = root.querySelectorAll('select');
+    selects.forEach((select) => {
+        if (
+            select.tomselect ||
+            select.dataset.noSearch === 'true' ||
+            select.classList.contains('no-search') ||
+            select.multiple ||
+            select.offsetParent === null
+        ) {
+            return;
+        }
+
+        const shouldUpgrade = select.dataset.searchable === 'true' || select.options.length >= 10;
+        if (!shouldUpgrade) return;
+
+        try {
+            const origHeight = select.offsetHeight;
+            const ts = new TomSelect(select, {
+                create: false,
+                allowEmptyOption: true,
+                closeAfterSelect: true,
+                maxOptions: 300,
+                placeholder: select.getAttribute('placeholder') || 'Ketik untuk mencari...',
+                dropdownParent: 'body'
+            });
+            if (origHeight > 0 && ts.control) {
+                ts.control.style.minHeight = origHeight + 'px';
+                ts.control.style.height = origHeight + 'px';
+                ts.control.style.paddingTop = '0';
+                ts.control.style.paddingBottom = '0';
+            }
+        } catch (e) {
+            console.warn('TomSelect init skipped:', e);
+        }
+    });
+};
+
+document.addEventListener('DOMContentLoaded', () => {
+    setTimeout(() => window.initSearchableSelects(document), 200);
+});

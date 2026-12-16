@@ -125,6 +125,7 @@ if (!isset($app_name)) {
 <script
     src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@3.0.1/dist/chartjs-plugin-annotation.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+<script src="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/js/tom-select.complete.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
 <?php $v = file_exists(PROJECT_ROOT . '/assets/js/main.js') ? filemtime(PROJECT_ROOT . '/assets/js/main.js') : time(); ?>

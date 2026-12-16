@@ -35,7 +35,7 @@ Aplikasi **Koperasi & Toko SMKN 5** adalah sistem enterprise berbasis web yang d
 | **Web Server** | Apache 2.4+ / Laragon | Mod_rewrite diaktifkan untuk routing friendly URL |
 | **Basis Data** | MySQL 8.0+ / MariaDB 10.4+ | Engine InnoDB (ACID transaction compliance) |
 | **Cache & Session** | Redis 6.x+ (Opsional via .env) | Menyimpan sesi pengguna dan data cache transaksi |
-| **Styling & UI** | Tailwind CSS + Bootstrap Icons | Antarmuka responsif, mode Gelap (Dark Mode), Glassmorphism |
+| **Styling & UI** | Tailwind CSS + Plus Jakarta Sans + Bootstrap Icons + Tom Select + Flatpickr | Antarmuka modern responsif, mode Gelap (Dark Mode), dropdown auto-ketik (searchable select), dan pemilih tanggal modern |
 | **PDF Reporting** | FPDF & Custom PDF Extension | Engine [includes/fpdf.php](file:///d:/laragon/www/smkn5-toko/includes/fpdf.php) & [includes/PDF.php](file:///d:/laragon/www/smkn5-toko/includes/PDF.php) untuk cetak laporan & struk |
 | **Mobile Push** | OneSignal Web SDK | Notifikasi instan status pinjaman & transaksi anggota |
 
