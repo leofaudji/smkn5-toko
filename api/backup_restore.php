@@ -39,6 +39,12 @@ try {
 }
 
 function handle_backup() {
+    set_time_limit(0);
+    $username = $_SESSION['username'] ?? null;
+    if (session_status() === PHP_SESSION_ACTIVE) {
+        session_write_close();
+    }
+
     // Get DB credentials from the Config class, which is loaded by bootstrap.php
     $db_host = Config::get('DB_SERVER');
     $db_name = Config::get('DB_NAME');
@@ -48,9 +54,12 @@ function handle_backup() {
 
     $backup_file_name = 'backup-' . $db_name . '-' . date("Y-m-d-H-i-s") . '.sql';
 
+    // Bersihkan output buffer agar file langsung di-stream tanpa memenuhi RAM
+    while (ob_get_level() > 0) {
+        ob_end_clean();
+    }
+
     // Set headers for download
-    // Note: We remove the initial 'Content-Type: application/json' for this specific action
-    // because we are streaming a file.
     header_remove('Content-Type');
     header('Content-Type: application/octet-stream');
     header('Content-Disposition: attachment; filename="' . basename($backup_file_name) . '"');
@@ -70,56 +79,85 @@ function handle_backup() {
     fwrite($handle, "START TRANSACTION;\n");
     fwrite($handle, "SET time_zone = \"+00:00\";\n\n");
 
-    // Get all tables
-    $tables_result = $conn->query('SHOW TABLES');
+    // Ambil hanya BASE TABLE (abaikan VIEW & tabel backup internal _bak_*)
+    $tables_result = $conn->query("SHOW FULL TABLES WHERE Table_type = 'BASE TABLE'");
     if (!$tables_result) {
         fclose($handle);
-        // We can't throw an exception here as headers are already sent.
-        // Log the error and exit.
         error_log("Gagal mendapatkan daftar tabel: " . $conn->error);
         exit;
     }
 
+    $tables = [];
     while ($row = $tables_result->fetch_row()) {
-        $table = $row[0];
+        if (strpos($row[0], '_bak_') === 0) {
+            continue;
+        }
+        $tables[] = $row[0];
+    }
+    $tables_result->free();
 
-        // Get CREATE TABLE statement
+    $batch_size = 500;
+
+    foreach ($tables as $table) {
         $create_table_result = $conn->query('SHOW CREATE TABLE `' . $table . '`');
         $create_table_row = $create_table_result->fetch_assoc();
+        $create_table_result->free();
+
         fwrite($handle, "\n-- --------------------------------------------------------\n\n");
         fwrite($handle, "--\n-- Table structure for table `$table`\n--\n\n");
         fwrite($handle, "DROP TABLE IF EXISTS `$table`;\n");
         fwrite($handle, $create_table_row['Create Table'] . ";\n\n");
-        $create_table_result->free();
 
-        // Get table data
-        $data_result = $conn->query('SELECT * FROM `' . $table . '`');
-        if ($data_result->num_rows > 0) {
-            fwrite($handle, "--\n-- Dumping data for table `$table`\n--\n\n");
-            while ($data_row = $data_result->fetch_assoc()) {
-                $columns = array_keys($data_row);
-                $values = array_map(function ($value) use ($conn) {
-                    if ($value === null) {
-                        return 'NULL';
-                    }
-                    return "'" . $conn->real_escape_string($value) . "'";
-                }, array_values($data_row));
+        // Unbuffered query agar tabel besar tidak memakan RAM PHP
+        $data_result = $conn->query('SELECT * FROM `' . $table . '`', MYSQLI_USE_RESULT);
+        if (!$data_result) {
+            continue;
+        }
 
-                fwrite($handle, 'INSERT INTO `' . $table . '` (`' . implode('`, `', $columns) . '`) VALUES (' . implode(', ', $values) . ");\n");
+        $col_list = null;
+        $batch_rows = [];
+        $header_written = false;
+
+        while ($data_row = $data_result->fetch_assoc()) {
+            if ($col_list === null) {
+                $col_list = '`' . implode('`, `', array_keys($data_row)) . '`';
             }
+            if (!$header_written) {
+                fwrite($handle, "--\n-- Dumping data for table `$table`\n--\n\n");
+                $header_written = true;
+            }
+
+            $escaped = [];
+            foreach ($data_row as $val) {
+                $escaped[] = ($val === null) ? 'NULL' : "'" . $conn->real_escape_string((string)$val) . "'";
+            }
+            $batch_rows[] = '(' . implode(', ', $escaped) . ')';
+
+            if (count($batch_rows) >= $batch_size) {
+                fwrite($handle, 'INSERT INTO `' . $table . '` (' . $col_list . ') VALUES ' . implode(",\n", $batch_rows) . ";\n");
+                $batch_rows = [];
+            }
+        }
+        if (!empty($batch_rows)) {
+            fwrite($handle, 'INSERT INTO `' . $table . '` (' . $col_list . ') VALUES ' . implode(",\n", $batch_rows) . ";\n");
+        }
+        if ($header_written) {
             fwrite($handle, "\n");
         }
         $data_result->free();
+        fflush($handle);
+        if (function_exists('flush')) {
+            flush();
+        }
     }
-    $tables_result->free();
 
     // Write SQL footer
     fwrite($handle, "COMMIT;\n");
 
     fclose($handle);
 
-    if (isset($_SESSION['username'])) {
-        log_activity($_SESSION['username'], 'Backup Database', 'Melakukan unduhan backup database.');
+    if ($username) {
+        log_activity($username, 'Backup Database', 'Melakukan unduhan backup database.');
     }
     exit;
 }

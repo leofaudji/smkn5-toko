@@ -1,211 +1,166 @@
 # Catatan Perubahan Aplikasi
 
-Seluruh pembaruan dan perbaikan pada aplikasi akan dicatat di sini untuk memudahkan Anda mengetahui fitur terbaru.
- 
-## [2.0.12] - 2026-12-10
-### PENINGKATAN
-- Memperbesar logo aplikasi pada halaman login desktop dan seluler tanpa mengubah rasio gambar.
-
-## [2.0.11] - 2026-12-10
-### PENINGKATAN
-- Memperbarui halaman login operator dengan tata letak responsif dua kolom dan formulir yang lebih fokus, tanpa mengubah alur autentikasi.
-
-## [2.0.10] - 2026-12-10
-### PENINGKATAN
-- Menyeragamkan PDF Arus Kas dengan tabel laporan keuangan portrait, serta memakai saldo kas aktual akhir periode yang sama dengan Neraca.
-### PERBAIKAN BUG
-- Memasukkan laba bersih ke aktivitas operasi dan membetulkan tanda perubahan akun non-kas agar arus kas dapat direkonsiliasi dengan saldo kas.
-
-## [2.0.9] - 2026-12-10
-### PENINGKATAN
-- Menambahkan garis bawah pada penutup tabel Neraca dan Laba Rugi, menipiskan garis border, serta memberi padding lebih lega pada sel laporan.
-
-## [2.0.8] - 2026-12-10
-### PERBAIKAN BUG
-- Menampilkan kembali akun induk Neraca sebagai judul grup tanpa nilai Rp0 saat akun turunannya memiliki saldo.
-
-## [2.0.7] - 2026-12-10
-### PENINGKATAN
-- Menyembunyikan baris akun Neraca dan Laba Rugi yang nilainya dibulatkan menjadi Rp0; saldo negatif tetap tampil dan total tetap memperhitungkan seluruh saldo.
-- Menyamakan PDF Neraca dan Laba Rugi ke format portrait.
-
-## [2.0.6] - 2026-12-10
-### PENINGKATAN
-- Merapikan PDF Neraca dengan indentasi hierarki akun, menyelaraskan total Aset dengan total Liabilitas & Ekuitas, serta menjaga ringkasan dan blok tanda tangan tetap pada halaman akhir laporan.
-- Menyamakan tampilan PDF Laba Rugi ke landscape, menambahkan header kolom yang konsisten untuk mode reguler maupun perbandingan, serta mengulang header tabel saat laporan berlanjut.
-
-## [2.0.5] - 2026-12-10
-### PENINGKATAN
-- Mengubah PDF Laporan Neraca ke format T landscape: Aset di sisi kiri dan Liabilitas & Ekuitas di sisi kanan, dengan subtotal per kelompok serta header kolom berulang pada halaman lanjutan.
+Seluruh pembaruan, peningkatan, dan perbaikan aplikasi dicatat di sini agar Anda selalu mengetahui perkembangan terbaru.
 
 ## [2.0.4] - 2026-12-10
-### PERBAIKAN BUG
-- Memperjelas penanganan kegagalan unggah logo pada Pengaturan, termasuk batas ukuran request dan izin direktori penyimpanan.
-- Mempertahankan logo lama sampai logo baru berhasil disimpan, serta memvalidasi isi gambar dan menggunakan ekstensi file berdasarkan tipe gambar sebenarnya.
+### PENINGKATAN
+- **Tampilan Login Baru**: Memperbarui halaman login operator agar lebih rapi, responsif di layar komputer maupun ponsel, serta menampilkan logo aplikasi yang lebih jelas.
+- **Tampilan PDF Laporan Keuangan**: Menyeragamkan format cetak PDF Neraca, Laba Rugi, dan Arus Kas dalam ukuran tegak (*portrait*) dengan garis tabel lebih rapi, jarak teks lebih nyaman dibaca, dan judul kolom otomatis berulang di halaman berikutnya.
+- **Laporan Lebih Ringkas & Konsisten**: Menyembunyikan baris akun bernilai Rp0 pada Neraca dan Laba Rugi agar laporan lebih fokus, serta menyamakan saldo kas akhir pada Laporan Arus Kas dengan Laporan Neraca.
+
+### PERBAIKAN
+- **Backup Database Lebih Stabil**: Mempercepat dan menstabilkan proses cadangan (*backup*) data berukuran besar agar tidak gagal atau terputus di tengah jalan, serta menampilkan pesan kendala yang lebih jelas.
+- **Perbaikan Neraca & Arus Kas**: Menampilkan kembali judul kelompok akun pada Neraca tanpa angka Rp0 dan menyelaraskan perhitungan laba bersih pada Arus Kas agar angkanya sesuai dengan kondisi kas sebenarnya.
+- **Unggah Logo Pengaturan**: Menjaga logo lama tetap aman apabila proses unggah logo baru gagal, serta memberikan pemberitahuan yang lebih jelas jika ukuran atau format gambar tidak sesuai.
 
 ## [2.0.3] - 2026-12-07
 ### FITUR BARU
-- **Menu Baru Pembagian SHU (`/pembagian-shu`)**: Memindahkan perhitungan SHU Anggota dari Loyalty Leaderboard ke menu khusus **Pembagian SHU** dengan alokasi default yang dapat dikonfigurasi (**40% Anggota**, **20% Pengurus & Pengawas**, **40% Cadangan**), rincian persentase Pengurus & Pengawas yang dapat dikustomisasi (tersimpan di `settings`), pencarian anggota, *vertical scrolling*, **Export PDF** (`PembagianShuReportBuilder` dengan header tabel berulang & kolom tanda tangan), **Export CSV** (`laporan_cetak_csv_handler.php`), badge status **`Belum Terposting` / `Sudah Terposting`**, **Posting ke Jurnal Keuangan**, **Batalkan Posting** dengan modal konfirmasi, serta tab **Riwayat Pembagian** (`shu_history`) dengan *snapshot* detail penerima (`pages/pembagian_shu.php`, `assets/js/pembagian_shu.js`, `api/pembagian_shu_handler.php`).
+- **Menu Pembagian SHU**: Menghadirkan halaman khusus Pembagian SHU untuk mengelola perhitungan SHU Anggota, Pengurus, Pengawas, dan Cadangan dalam satu tempat.
+- **Pengaturan Persentase SHU**: Menyediakan pengaturan persentase pembagian default (40% Anggota, 20% Pengurus & Pengawas, 40% Cadangan) beserta rincian bagian per jabatan yang dapat disesuaikan.
+- **Pencarian & Navigasi Tabel**: Menambahkan kolom pencarian anggota dan gulir vertikal (*scroll*) agar daftar penerima SHU mudah ditelusuri.
+- **Posting & Pembatalan Jurnal SHU**: Menambahkan tombol untuk langsung mencatat hasil pembagian SHU ke Jurnal Keuangan, fitur batalkan posting, serta label status **Belum Terposting** / **Sudah Terposting**.
+- **Riwayat Pembagian SHU**: Menyediakan tab Riwayat untuk melihat arsip pembagian SHU yang pernah dilakukan beserta rincian penerimanya.
+- **Cetak Laporan SHU**: Mendukung ekspor daftar pembagian SHU ke format PDF (dilengkapi kolom tanda tangan) dan Excel/CSV.
 
-### PERBAIKAN BUG
-- **Laporan Pertumbuhan Laba**: Mengecualikan `Jurnal Penutup Periode%` pada query `LaporanRepository::getPertumbuhanLabaData` agar nilai pembanding Desember tahun sebelumnya tidak terdistorsi oleh jurnal penutup.
-- **Perhitungan Pertumbuhan MoM/QoQ Awal Tahun**: Memperbaiki `api/laporan_pertumbuhan_laba_handler.php` agar bulan Januari (dan Q1) membandingkan terhadap Desember (atau Q4) tahun sebelumnya jika ada, bukan selalu menampilkan `+100,00%`.
-- **Ekspor CSV Pertumbuhan Laba**: Mendefinisikan `$tahun_lalu` pada `api/laporan_cetak_csv_handler.php` untuk mode perbandingan.
+### PERBAIKAN
+- **Akurasi Pertumbuhan Laba**: Memperbaiki perhitungan pertumbuhan laba awal tahun (Januari dan Triwulan 1) agar membandingkan dengan akhir tahun sebelumnya secara akurat tanpa terpengaruh jurnal tutup buku.
+- **Ekspor Excel Pertumbuhan Laba**: Memperbaiki proses unduh data perbandingan tahun sebelumnya pada laporan pertumbuhan laba agar berjalan lancar.
 
 ## [2.0.2] - 2026-09-21
-### PERBAIKAN BUG
-- Memperbaiki error "Undefined variable $accounts" pada `api/stok_handler.php` dan mengembalikan daftar akun dalam struktur yang sesuai untuk frontend.
-- Memperbaiki pemuatan halaman SPA `Analisis ABC & Reorder Stok` — script sekarang dimuat saat navigasi tanpa perlu refresh.
-- Mengganti penggunaan PHP inline di file JavaScript (`analisis_stok_reorder.js`) menjadi penggunaan `basePath` runtime untuk mencegah error saat script dimuat secara dinamis.
-- Perbaikan tautan ekspor (CSV/PDF) dan URL API agar berfungsi konsisten melalui SPA.
+### FITUR BARU
+- **Laporan Margin Stok**: Menambahkan menu baru untuk melihat ringkasan keuntungan (margin) per masing-masing barang.
+- **Margin per Kategori**: Menambahkan menu analisis keuntungan yang dikelompokkan berdasarkan kategori produk.
 
 ### PENINGKATAN
-- Menambahkan defensive checks dan konsistensi respons API untuk mengurangi kemungkinan error pada frontend.
+- **Keandalan Tampilan**: Meningkatkan kestabilan halaman dan kelengkapan data agar tidak muncul pesan gangguan saat membuka menu.
 
-### FITUR BARU
-- Menambahkan menu **Laporan Margin Stok** untuk melihat ringkasan margin per SKU.
-- Menambahkan menu **Margin per Kategori** untuk analisis margin teragregasi berdasarkan kategori produk.
+### PERBAIKAN
+- **Menu Analisis & Reorder Stok**: Memperbaiki kendala halaman yang sebelumnya perlu dimuat ulang agar menu dapat langsung dibuka dengan lancar.
+- **Tautan Cetak Laporan**: Memperbaiki tombol unduh PDF dan Excel/CSV pada menu stok agar berfungsi normal dari halaman mana saja.
 
 ## [2.0.1] - 2026-06-11
-### AKUNTANSI & PIUTANG
-- **Auto-detect Kurang Bayar**: Sistem kini otomatis mendeteksi jika total pembayaran (Tunai + Saldo WB) kurang dari total belanja, dan secara otomatis menetapkan selisihnya sebagai Hutang/Piutang.
-- **Perbaikan Jurnal Piutang**: Memperbaiki bug di mana sisa pembayaran yang tidak terbayar (hutang) tercatat sebagai "Tunai" di Buku Besar. Sekarang, nilai tersebut dipetakan dengan benar ke Akun Piutang Anggota.
+### PENINGKATAN
+- **Deteksi Otomatis Kurang Bayar**: Saat transaksi kasir memiliki pembayaran tunai/saldo yang lebih kecil dari total belanja, sistem otomatis mencatat kekurangannya sebagai piutang anggota.
 
-### PERBAIKAN BUG
-- **Fix Syntax Error**: Memperbaiki kesalahan sintaks (*parse error*) pada `penjualan_handler` yang terjadi akibat sisa karakter sinkronisasi.
+### PERBAIKAN
+- **Pencatatan Piutang di Buku Besar**: Memperbaiki pencatatan transaksi kurang bayar agar masuk ke akun Piutang Anggota, bukan tercatat sebagai kas tunai.
+- **Kestabilan Proses Penjualan**: Memperbaiki gangguan teknis pada sistem penjualan agar transaksi kasir berjalan lancar.
 
 ## [2.0.0] - 2026-05-01
-### INTEGRITAS DATA & STOK
-- **Sinkronisasi Laporan Stok**: Memperbaiki algoritma perhitungan saldo pada Laporan Stok dan Kartu Stok agar tetap akurat meskipun transaksi memiliki komponen waktu (jam/menit/detik).
-- **Perbaikan Bug Double Entry**: Menghapus redundansi input pada fitur Penyesuaian Stok yang sebelumnya menyebabkan mutasi tercatat ganda di Kartu Stok.
-- **Sinkronisasi Akuntansi Impor**: Memastikan setiap impor barang melalui CSV kini otomatis mencatat nilai aset ke Buku Besar (General Ledger), sehingga laporan keuangan dan laporan stok selalu sinkron.
-- **Optimasi Script Sinkronisasi**: Memperbarui `syn_stok.php` agar bekerja secara spesifik pada data pemilik (user_id 1) untuk memastikan akurasi saldo akhir di seluruh menu persediaan.
+### PENINGKATAN
+- **Akurasi Saldo Stok**: Menyempurnakan perhitungan Kartu Stok dan Laporan Stok agar urutan transaksi harian tetap akurat hingga ke detail waktu transaksi.
+- **Pencatatan Otomatis Impor Barang**: Setiap impor data barang dari file Excel/CSV kini otomatis tercatat nilai persediaannya ke dalam pembukuan keuangan.
+- **Sinkronisasi Data Persediaan**: Memastikan saldo akhir barang di seluruh menu persediaan selalu selaras.
 
-### PERBAIKAN BUG & STABILITAS
-- **Fix API Jurnal**: Memperbaiki error `Cannot read properties of undefined (reading 'tanggal')` pada tampilan View Jurnal di menu Transaksi Kas melalui standardisasi kunci respons API.
-- **Kompatibilitas PHP/Mysqli**: Menambahkan pengecekan `method_exists` pada fungsi transaksi database untuk mencegah Fatal Error pada server dengan versi PHP atau driver mysqli yang lebih lama.
+### PERBAIKAN
+- **Penyesuaian Stok Ganda**: Memperbaiki masalah pencatatan ganda pada fitur penyesuaian stok agar jumlah mutasi barang di Kartu Stok tetap akurat.
+- **Tampilan Detail Jurnal Kas**: Memperbaiki kendala saat membuka detail jurnal pada menu Transaksi Kas.
+- **Kompatibilitas Sistem**: Meningkatkan kecocokan sistem dengan berbagai versi lingkungan server agar tidak terjadi gangguan saat menyimpan transaksi.
 
 ## [1.9.0] - 2026-05-01
-### FITUR BARU & UI/UX
-- **Redesain Halaman Changelog**: Transformasi total antarmuka menjadi lebih modern dan premium dengan efek *glassmorphism* dan dekorasi latar belakang yang dinamis.
-- **Fitur Collapsible Versi**: Kini catatan perubahan dikelompokkan per versi dan dapat dibuka-tutup untuk navigasi yang lebih bersih. Versi terbaru otomatis terbuka saat halaman dimuat.
-- **Optimasi Tata Letak**: Memperluas area konten (max-width 1100px) agar lebih nyaman dibaca dan mengurangi ruang kosong yang berlebihan di sisi kanan-kiri.
-- **Interaksi Lebih Halus**: Menambahkan animasi transisi, indikator "Latest" yang berdenyut, dan dukungan navigasi keyboard untuk pengalaman pengguna yang lebih responsif.
+### FITUR BARU
+- **Tampilan Baru Catatan Perubahan**: Memperbarui tampilan halaman Catatan Perubahan agar lebih modern, bersih, dan nyaman dibaca.
+- **Daftar Versi Buka-Tutup**: Mengelompokkan pembaruan per versi yang dapat dibuka atau ditutup sesuai kebutuhan, dengan versi terbaru otomatis terbuka.
+
+### PENINGKATAN
+- **Tata Letak Lebih Nyaman**: Memperluas area baca agar informasi perubahan lebih lega dan mendukung navigasi menggunakan keyboard.
 
 ## [1.8.0] - 2026-05-01
 ### KEAMANAN
-- **Sentralisasi Proteksi CSRF**: Memindahkan validasi keamanan CSRF ke pintu utama aplikasi (`bootstrap.php`). Kini semua transaksi mutasi data terlindungi secara otomatis tanpa celah.
+- **Perlindungan Transaksi Lebih Ketat**: Memperkuat sistem keamanan di seluruh aplikasi agar setiap perubahan data terlindungi secara otomatis.
 
-### INFRASTRUKTUR & PERFORMA
-- **Integrasi Redis Session**: Beralih dari penyimpanan sesi berbasis file ke Redis. Hasilnya, akses aplikasi lebih responsif, stabil, dan siap untuk skalabilitas tinggi.
-- **Pembersihan Kode**: Menghapus lebih dari 20 blok kode verifikasi manual yang sudah tidak diperlukan, membuat sistem lebih ringan dan mudah dikelola.
+### PENINGKATAN
+- **Akses Aplikasi Lebih Cepat**: Memperbarui pengelolaan sesi pengguna agar aplikasi terasa lebih ringan, cepat, dan stabil saat digunakan bersamaan.
 
-### PERBAIKAN & STABILITAS
-- **Stabilitas Menu Penjualan**: Memperbaiki error "null classList" yang sempat muncul pada menu penjualan melalui penerapan *defensive coding*.
-- **Keamanan Dropdown**: Menambahkan pengamanan ekstra pada logika penutup *dropdown* otomatis di seluruh aplikasi.
+### PERBAIKAN
+- **Kestabilan Menu Penjualan & Pilihan**: Memperbaiki kendala tampilan pada menu penjualan serta merapikan perilaku daftar pilihan (*dropdown*) saat diklik.
 
 ## [1.7.0] - 2026-04-10
 ### FITUR BARU
-- **Tampilan Jurnal Lebih Manis**: Daftar jurnal kini dikelompokkan per transaksi, sehingga data yang tadinya berantakan sekarang jadi lebih rapi dan enak dilihat.
-- **Tombol Pintas Pencarian**: Menambahkan tombol sekali klik untuk melihat data "Hari Ini" atau "Bulan Ini" agar Anda tidak perlu repot memilih tanggal secara manual.
-- **Ikon Kategori Transaksi**: Kini ada ikon warna-warni yang memudahkan Anda membedakan mana transaksi Penjualan, Kas masuk/keluar, dan Jurnal Umum hanya dalam sekali lihat.
+- **Tampilan Jurnal Dikelompokkan**: Daftar jurnal kini dikelompokkan per transaksi agar lebih rapi dan mudah diperiksa.
+- **Tombol Pintas Tanggal**: Menambahkan tombol cepat **Hari Ini** dan **Bulan Ini** untuk mempermudah pencarian data.
+- **Ikon Jenis Transaksi**: Menambahkan ikon pembeda berwarna untuk transaksi Penjualan, Kas Masuk/Keluar, dan Jurnal Umum.
 
 ### PENINGKATAN
-- **Urutan Transaksi Terbaru**: Data yang baru saja Anda masukkan atau ubah sekarang otomatis muncul di paling atas agar tidak perlu dicari-cari lagi.
-- **Informasi Waktu Lebih Detail**: Kolom tanggal sekarang menampilkan jam dan menit yang akurat untuk memudahkan Anda melacak kapan tepatnya sebuah transaksi dilakukan atau dibatalkan.
-- **Navigasi Lebih Nyaman**: Judul tabel sekarang tetap terlihat di atas saat disekroll ke bawah, sehingga Anda tidak akan bingung membaca kolom data yang panjang.
+- **Urutan Data Terbaru**: Transaksi yang baru saja dibuat atau diubah otomatis tampil di baris paling atas.
+- **Detail Jam & Menit**: Menampilkan waktu transaksi hingga jam dan menit untuk memudahkan pelacakan.
+- **Judul Tabel Tetap Terlihat**: Judul kolom tabel tetap menempel di bagian atas saat Anda menggulir daftar data yang panjang.
 
 ### PERBAIKAN
-- **Pencatatan Pembatalan Penjualan**: Memperbaiki masalah di mana jurnal pembatalan (void) terkadang tidak muncul di laporan. Sekarang, semua pembatalan akan tercatat 100% akurat.
-- **Perataan Data**: Memperbaiki posisi angka dan nama akun yang sebelumnya agak berantakan, sekarang semuanya sudah tegak lurus dan rapi sesuai kolomnya.
-- **Pembersihan Filter**: Tombol Reset baru memudahkan Anda mengembalikan semua pencarian ke kondisi awal dengan satu klik saja.
+- **Jurnal Pembatalan Penjualan**: Memastikan transaksi yang dibatalkan (*void*) selalu tercatat dengan lengkap di laporan jurnal.
+- **Kerapian Kolom & Reset Filter**: Merapikan posisi angka dan nama akun agar sejajar, serta menambahkan tombol Reset pencarian.
 
 ## [1.6.0] - 2026-04-09
 ### FITUR BARU
-- **Redesign Leaderboard Member**: Mengubah tampilan Papan Peringkat menjadi desain yang lebih simpel, bersih, dan elegan profesional.
-- **Drill-down Riwayat Transaksi**: Nama anggota kini dapat diklik untuk memunculkan modal riwayat yang menampilkan tab "Riwayat Belanja" dan "Wajib Belanja".
-- **Rincian Item Belanja**: Menambahkan kemampuan untuk melihat daftar barang yang dibeli per transaksi secara langsung di dalam modal riwayat anggota.
-- **Filter Canggih Konsinyasi**: Menambahkan fitur pencarian (Nama/SKU), filter Pemasok, dan filter Status Stok pada menu Kelola Barang Konsinyasi.
+- **Tampilan Baru Papan Peringkat Anggota**: Memperbarui desain Papan Peringkat Belanja Anggota agar lebih bersih dan profesional.
+- **Detail Riwayat Belanja Anggota**: Nama anggota kini dapat diklik untuk melihat rincian daftar barang yang dibeli maupun transaksi Wajib Belanja.
+- **Pencarian & Filter Barang Konsinyasi**: Menambahkan pencarian nama/kode barang, filter pemasok, dan filter status stok pada menu Kelola Barang Konsinyasi.
 
 ### PENINGKATAN
-- **UX Modal Dinamis**: Memperbarui sistem modal agar selalu muncul di posisi yang proporsional terhadap layar (viewport), memudahkan navigasi pada daftar data yang panjang.
-- **Optimasi API Leaderboard & Konsinyasi**: Meningkatkan kecepatan penarikan data riwayat dan daftar barang melalui optimasi query database.
+- **Tampilan Jendela Detail Lebih Nyaman**: Menyesuaikan posisi jendela (*popup*) riwayat agar selalu pas di layar dan mempercepat pemuatan data.
 
 ## [1.5.0] - 2026-04-04
 ### FITUR BARU
-- **Riwayat Transaksi WB Lengkap**: Menambahkan kolom Metode Pembayaran (Tunai, QRIS, Transfer, Saldo WB) pada modal riwayat transaksi di Laporan WB Tahunan untuk transparansi data yang lebih baik.
+- **Rincian Metode Pembayaran WB**: Menambahkan informasi metode pembayaran (Tunai, QRIS, Transfer, Saldo WB) pada riwayat transaksi Laporan Wajib Belanja Tahunan.
 
 ### PERBAIKAN
-- **Sinkronisasi Nilai Persediaan**: Memperbaiki gap data antara tabel produk dan kartu stok dengan mewajibkan pencatatan log (kartu stok) saat Tambah Barang Baru dan Penyesuaian Stok (Opname).
-- **Akurasi Laporan Stok**: Menjalankan skrip rekonsiliasi otomatis untuk menyelaraskan riwayat stok lama dengan saldo fisik saat ini, memastikan laporan historis dan real-time selaras 100%.
-- **Navigasi Laporan (NaN Fix)**: Memperbaiki bug tampilan pagination "NaN sampai NaN" pada Laporan Penjualan per Item dengan mensinkronkan variabel metadata antara API dan Frontend.
-- **Optimasi Kasir (Qty)**: Memperbaiki bug "Qty 2" pada modul penjualan menggunakan sistem *Throttling* 300ms dan *Event Delegation* untuk stabilitas scan barcode yang lebih baik.
-- **Stok Konsinyasi Akurat**: Memperbaiki sinkronisasi stok barang konsinyasi agar otomatis berkurang secara real-time saat terjual, baik di menu Penjualan maupun Manajemen Konsinyasi.
-- **Stabilitas Edit Transaksi**: Menangani error `ArgumentCountError` dan typo pada kolom database (`price` -> `harga_jual`) saat melakukan edit transaksi penjualan.
-- **Validasi Pembayaran**: Memastikan data metode pembayaran dan akun tujuan tersimpan dengan benar di database saat pembaruan transaksi (Edit).
-- **Pembersihan Sistem**: Membersihkan ruang kerja dari puluhan file skrip sementara, debug, dan migrasi untuk menjaga performa dan kerapian kode aplikasi.
+- **Keselarasan Stok & Kartu Stok**: Memastikan setiap penambahan barang baru dan stok opname selalu tercatat rapi di Kartu Stok agar selisih data tidak terjadi lagi.
+- **Stok Barang Konsinyasi**: Memperbaiki pengurangan stok barang titipan agar otomatis berkurang setiap kali terjual di kasir.
+- **Keakuratan Jumlah Scan Kasir**: Memperbaiki kendala scan barcode yang terkadang terbaca ganda saat kasir memindai barang dengan cepat.
+- **Perbaikan Edit Transaksi & Halaman**: Memperbaiki kendala saat mengubah transaksi penjualan (termasuk pilihan metode pembayaran) serta memperbaiki keterangan nomor halaman pada laporan penjualan.
 
 ## [1.4.0] - 2026-04-01
 ### FITUR BARU
-- **Laporan Pembelian Lengkap**: Menambahkan menu Laporan Pembelian yang memungkinkan Anda melihat histori pengadaan barang lengkap dengan fitur filter tanggal, supplier, dan pencarian produk.
-- **Export PDF & CSV (Laporan Pembelian)**: Kini laporan pembelian dapat diunduh dalam format PDF yang profesional atau CSV untuk diolah lebih lanjut di Excel.
-- **Keamanan Export**: Memperbarui sistem export laporan PDF menggunakan metode POST yang lebih aman dan mendukung pengiriman data filter yang lebih kompleks.
+- **Laporan Pembelian**: Menambahkan menu Laporan Pembelian lengkap dengan filter tanggal, pemasok, dan pencarian barang.
+- **Cetak PDF & Excel Laporan Pembelian**: Laporan pembelian kini dapat diunduh dalam bentuk PDF siap cetak maupun file Excel/CSV.
 
 ### PENINGKATAN
-- **Sentralisasi Pengaturan Struk**: Nama Toko, Alamat, dan Pesan Kaki (footer) pada struk penjualan kini selalu sinkron dengan data di menu Pengaturan. Perubahan di Pengaturan akan langsung terlihat pada struk tanpa perlu refresh halaman.
-- **Sistem Cache Busting**: Memperbarui cara aplikasi memuat file JavaScript agar browser selalu mengambil versi terbaru. Hal ini mencegah masalah "tampilan tidak berubah" setelah aplikasi diperbarui oleh tim teknis.
-- **Optimasi SPA (Single Page Application)**: Meningkatkan kecepatan perpindahan antar menu dan sinkronisasi data global antar modul aplikasi.
+- **Pengaturan Struk Otomatis**: Perubahan Nama Toko, Alamat, dan catatan kaki pada menu Pengaturan kini langsung diterapkan pada struk belanja.
+- **Pembaruan Tampilan Otomatis**: Memastikan tampilan aplikasi di browser selalu menggunakan versi terbaru setelah ada pembaruan sistem, serta mempercepat perpindahan antar menu.
 
 ## [1.3.0] - 2026-03-27
 ### FITUR BARU
-- **Sinkronasi Anggota (Sync SP)**: Kini Anda dapat mengimpor data anggota secara otomatis dari aplikasi Simpan Pinjam (SP) tanpa perlu input manual satu per satu.
-- **Dukungan NIK**: Menambahkan kolom NIK (Nomor Induk Kependudukan) pada data anggota untuk identitas yang lebih akurat, lengkap dengan kolom di tabel dan formulir pendaftaran.
-- **Import Cerdas (New Data Only)**: Sistem sinkronasi kini otomatis mendeteksi data yang sudah ada dan hanya akan memasukkan data baru saja. Hal ini mencegah data lokal yang sudah Anda ubah tertimpa oleh data dari SP App.
-- **Pencarian NIK**: Anda sekarang dapat mencari anggota dengan mengetikkan nomor NIK pada kotak pencarian di daftar anggota.
+- **Sinkronisasi Data Anggota**: Kini data anggota dapat ditarik otomatis dari aplikasi Simpan Pinjam tanpa perlu input manual satu per satu.
+- **Data & Pencarian NIK**: Menambahkan kolom NIK pada data anggota serta fitur pencarian berdasarkan nomor NIK.
+- **Deteksi Data Baru**: Proses sinkronisasi otomatis hanya menambahkan anggota baru agar data anggota yang sudah diubah secara lokal tidak tertimpa.
 
 ## [1.2.0] - 2026-03-27
 ### FITUR BARU
-- Menambahkan menu **Catatan Perubahan** ini agar Anda bisa melihat riwayat pembaruan aplikasi.
-- Informasi versi aplikasi kini muncul di bawah nama aplikasi pada menu samping.
-- Pembaruan sistem agar aplikasi lebih mudah dipasang di berbagai jenis server tanpa pengaturan manual yang rumit.
+- **Menu Catatan Perubahan**: Menambahkan halaman khusus untuk memantau riwayat pembaruan aplikasi.
+- **Info Versi Aplikasi**: Menampilkan nomor versi aplikasi di bagian bawah menu samping.
 
 ### PERBAIKAN
-- Memperbaiki masalah "Error 500" saat masuk (login) yang terjadi di beberapa server.
-- Memperbaiki kesalahan tampilan pada Laporan Neraca dan Laporan Laba Rugi sehingga data kini tampil lebih akurat.
-- Memperbaiki sistem agar laporan bisa dibuka lebih cepat dan stabil tanpa kendala teknis dari server pusat.
+- **Akses Login & Laporan Keuangan**: Memperbaiki kendala gagal masuk saat login di beberapa perangkat serta menyempurnakan keakuratan tampilan Neraca dan Laba Rugi agar laporan lebih cepat dibuka.
 
 ## [1.1.5] - 2026-03-25
 ### FITUR BARU
-- **Laporan Konsinyasi**: Penambahan sistem untuk melacak barang titipan (konsinyasi) dari pihak ketiga mulai dari stok hingga pelunasan.
-- **Audit Saldo Otomatis**: Fitur untuk melakukan pemeriksaan silang antara saldo fisik dan saldo sistem secara otomatis untuk mencegah selisih data.
+- **Laporan Konsinyasi**: Menambahkan sistem pencatatan barang titipan (konsinyasi) dari pemasok mulai dari stok masuk hingga pelunasan.
+- **Audit Saldo Otomatis**: Menambahkan fitur pemeriksaan silang otomatis untuk mendeteksi selisih antara stok fisik dan catatan sistem.
 
 ## [1.1.0] - 2026-03-15
 ### FITUR BARU
-- Menambahkan efek transisi halus saat berpindah antar menu agar aplikasi terasa lebih nyaman digunakan.
-- Menambahkan kotak pencarian global untuk memudahkan Anda mencari data di seluruh bagian aplikasi.
+- **Pencarian Global & Transisi Halus**: Menambahkan kotak pencarian cepat untuk seluruh data serta efek perpindahan antar menu yang lebih nyaman.
 
 ### PENINGKATAN
-- Memperbaiki tampilan menu samping (sidebar) agar lebih rapi dan tulisan lebih mudah dibaca.
-- Menyelaraskan tampilan "Mode Gelap" agar semua laporan tetap terlihat jelas dan profesional saat malam hari atau di ruangan gelap.
+- **Menu Samping & Mode Gelap**: Merapikan tampilan menu samping agar tulisan lebih jelas dan menyelaraskan tampilan Mode Gelap agar nyaman digunakan di ruangan minim cahaya.
 
 ## [1.0.5] - 2026-03-05
 ### FITUR BARU
-- **Sistem Piutang**: Penambahan fitur pemantauan piutang anggota dan laporan jatuh tempo secara otomatis.
-- **Kartu Stok per Item**: Detail pergerakan keluar-masuk barang kini bisa dilacak dalam satu tampilan kartu stok.
+- **Pemantauan Piutang**: Menambahkan fitur pencatatan piutang anggota dan laporan jatuh tempo otomatis.
+- **Kartu Stok per Barang**: Pergerakan keluar-masuk setiap barang kini dapat dipantau secara rinci dalam satu Kartu Stok.
 
 ## [1.0.0] - 2026-03-01
 ### FITUR BARU
-- **Sistem Wajib Belanja (WB)**: Implementasi modul untuk mencatat dan memantau kewajiban belanja bagi anggota.
-- **Koperasi Simpan Pinjam (KSP)**: Peluncuran fitur lengkap mulai dari simpanan, penarikan, hingga pengajuan pinjaman online bagi anggota.
-- **Manajemen Stok Otomatis**: Sistem akan otomatis memotong stok barang setiap kali ada transaksi penjualan.
-- **Laporan Akuntansi Lengkap**: Menampilkan Laporan Buku Besar, Neraca, dan Laba Rugi secara otomatis dari setiap transaksi.
+- **Sistem Wajib Belanja (WB)**: Menambahkan modul untuk mencatat dan memantau kewajiban belanja anggota koperasi.
+- **Koperasi Simpan Pinjam**: Peluncuran fitur simpanan, penarikan, dan pengajuan pinjaman bagi anggota.
+- **Potong Stok Otomatis**: Stok barang otomatis berkurang setiap kali terjadi transaksi penjualan.
+- **Laporan Akuntansi Otomatis**: Menyajikan Laporan Buku Besar, Neraca, dan Laba Rugi secara otomatis dari setiap transaksi.
 
 ### PENINGKATAN
-- Peningkatan keamanan data dengan sistem hak akses (Role) yang lebih ketat.
-- Optimasi kecepatan cetak laporan PDF untuk laporan bulanan yang besar.
+- **Hak Akses Pengguna & Kecepatan Cetak**: Memperketat pengaturan hak akses per jabatan serta mempercepat proses cetak PDF untuk laporan bulanan.
 
 ## [0.9.0] - 2026-02-15
 ### FITUR BARU
-- **Dashboard Toko**: Tampilan ringkasan penjualan, total stok, dan statistik anggota secara visual.
-- **Point of Sale (Kasir)**: Fitur transaksi penjualan cepat dengan dukungan scan barcode.
-- **Buku Panduan Digital**: Menambahkan menu bantuan untuk memudahkan pengguna baru mempelajari cara kerja aplikasi.
+- **Dashboard Toko**: Menampilkan ringkasan penjualan, total stok, dan statistik anggota secara visual.
+- **Kasir (Point of Sale)**: Fitur transaksi penjualan cepat dengan dukungan pemindai barcode.
+- **Buku Panduan Digital**: Menambahkan menu bantuan untuk memudahkan pengguna mempelajari cara kerja aplikasi.

@@ -12,52 +12,33 @@ check_permission('changelog', 'menu');
 /* ─── Changelog Page Styles ────────────────────────────────── */
 
 .cl-page {
-    max-width: 1100px;
+    max-width: 860px;
     margin: 0 auto;
-    padding: 4rem 1.5rem 6rem;
+    padding: 1.5rem 1rem 3rem;
 }
 
 /* Header */
 .cl-header {
-    margin-bottom: 4rem;
-}
-
-.cl-label {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 5px 14px;
-    border-radius: 999px;
-    font-size: 10px;
-    font-weight: 900;
-    letter-spacing: .18em;
-    text-transform: uppercase;
-    background: var(--cl-accent-bg);
-    color: var(--cl-accent);
-    border: 1px solid var(--cl-accent-border);
-    margin-bottom: 1.25rem;
+    margin-bottom: 1.75rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--cl-divider);
 }
 
 .cl-title {
-    font-size: clamp(2.4rem, 6vw, 3.8rem);
-    font-weight: 900;
-    line-height: 1;
-    letter-spacing: -.04em;
+    font-size: 1.5rem;
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: -.02em;
     color: var(--cl-text-primary);
-    margin: 0 0 .75rem;
-}
-
-.cl-title span {
-    color: var(--cl-accent);
-    font-style: italic;
+    margin: 0 0 .25rem;
 }
 
 .cl-subtitle {
-    font-size: 1rem;
+    font-size: .875rem;
     color: var(--cl-text-muted);
-    font-weight: 500;
-    line-height: 1.7;
-    max-width: 480px;
+    font-weight: 400;
+    line-height: 1.5;
+    margin: 0;
 }
 
 /* Timeline */
@@ -67,57 +48,52 @@ check_permission('changelog', 'menu');
 
 .cl-timeline-line {
     position: absolute;
-    left: 10px;
-    top: 6px;
+    left: 7px;
+    top: 8px;
     bottom: 0;
-    width: 2px;
-    background: linear-gradient(to bottom, var(--cl-accent) 0%, color-mix(in srgb, var(--cl-accent) 20%, transparent) 80%, transparent 100%);
-    border-radius: 2px;
+    width: 1px;
+    background: var(--cl-divider);
 }
 
 /* Version Item */
 .cl-version {
     position: relative;
-    padding-left: 44px;
-    margin-bottom: 2rem;
+    padding-left: 28px;
+    margin-bottom: .875rem;
     opacity: 0;
-    transform: translateY(16px);
-    animation: clFadeUp .5s cubic-bezier(.16,1,.3,1) forwards;
+    transform: translateY(8px);
+    animation: clFadeUp .35s cubic-bezier(.16,1,.3,1) forwards;
 }
 
 .cl-version-dot {
     position: absolute;
-    left: 4px;
-    top: 20px;
-    width: 14px;
-    height: 14px;
+    left: 3px;
+    top: 18px;
+    width: 9px;
+    height: 9px;
     border-radius: 50%;
     background: var(--cl-card-bg);
     border: 2px solid #cbd5e1;
-    transition: all .4s cubic-bezier(.16,1,.3,1);
+    transition: background .25s, border-color .25s;
     z-index: 1;
 }
 
 .cl-version.is-open .cl-version-dot {
     background: var(--cl-accent);
     border-color: var(--cl-accent);
-    box-shadow: 0 0 0 4px color-mix(in srgb, var(--cl-accent) 18%, transparent);
-    transform: scale(1.2);
 }
 
 /* Card */
 .cl-card {
     background: var(--cl-card-bg);
     border: 1px solid var(--cl-card-border);
-    border-radius: 20px;
+    border-radius: 10px;
     overflow: hidden;
-    transition: box-shadow .3s, border-color .3s, transform .3s;
-    box-shadow: var(--cl-card-shadow);
+    transition: border-color .2s;
 }
 
 .cl-version.is-open .cl-card {
-    border-color: color-mix(in srgb, var(--cl-accent) 30%, transparent);
-    box-shadow: 0 8px 40px color-mix(in srgb, var(--cl-accent) 10%, transparent), var(--cl-card-shadow);
+    border-color: color-mix(in srgb, var(--cl-accent) 35%, var(--cl-card-border));
 }
 
 /* Version Header (clickable) */
@@ -125,51 +101,50 @@ check_permission('changelog', 'menu');
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 1rem;
-    padding: 1.25rem 1.5rem;
+    gap: .75rem;
+    padding: .875rem 1.125rem;
     cursor: pointer;
     user-select: none;
-    transition: background .2s;
+    transition: background .15s;
     -webkit-tap-highlight-color: transparent;
 }
 
 .cl-version-header:hover {
-    background: color-mix(in srgb, var(--cl-accent) 4%, transparent);
+    background: color-mix(in srgb, var(--cl-accent) 3%, transparent);
 }
 
 .cl-version-header-left {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 2px;
 }
 
 .cl-version-tag {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
 }
 
 .cl-version-number {
-    font-size: 1.35rem;
-    font-weight: 900;
-    letter-spacing: -.03em;
+    font-size: 1.05rem;
+    font-weight: 700;
+    letter-spacing: -.015em;
     color: var(--cl-text-primary);
-    line-height: 1;
+    line-height: 1.2;
 }
 
 .cl-latest-pill {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
+    gap: 4px;
     font-size: 9px;
-    font-weight: 900;
+    font-weight: 700;
     text-transform: uppercase;
-    letter-spacing: .14em;
-    padding: 3px 9px;
+    letter-spacing: .1em;
+    padding: 2px 7px;
     border-radius: 999px;
     background: var(--cl-accent);
     color: #fff;
-    box-shadow: 0 2px 10px color-mix(in srgb, var(--cl-accent) 35%, transparent);
 }
 
 .cl-latest-pulse {
@@ -185,38 +160,35 @@ check_permission('changelog', 'menu');
     align-items: center;
     gap: 5px;
     font-size: 11px;
-    font-weight: 700;
+    font-weight: 500;
     color: var(--cl-text-muted);
-    text-transform: uppercase;
-    letter-spacing: .1em;
 }
 
 .cl-toggle-btn {
     flex-shrink: 0;
-    width: 34px;
-    height: 34px;
+    width: 28px;
+    height: 28px;
     display: flex;
     align-items: center;
     justify-content: center;
-    border-radius: 10px;
+    border-radius: 7px;
     background: var(--cl-toggle-bg);
     color: var(--cl-text-muted);
-    font-size: 13px;
-    transition: all .4s cubic-bezier(.16,1,.3,1);
+    font-size: 12px;
+    transition: background .2s, color .2s, transform .25s;
 }
 
 .cl-version.is-open .cl-toggle-btn {
     background: var(--cl-accent);
     color: #fff;
     transform: rotate(180deg);
-    box-shadow: 0 4px 16px color-mix(in srgb, var(--cl-accent) 30%, transparent);
 }
 
 /* Collapsible body */
 .cl-version-body {
     display: grid;
     grid-template-rows: 0fr;
-    transition: grid-template-rows .45s cubic-bezier(.16,1,.3,1);
+    transition: grid-template-rows .3s cubic-bezier(.16,1,.3,1);
 }
 
 .cl-version.is-open .cl-version-body {
@@ -229,29 +201,29 @@ check_permission('changelog', 'menu');
 
 .cl-version-body-content {
     border-top: 1px solid var(--cl-divider);
-    padding: 1.5rem;
+    padding: 1rem 1.125rem;
     display: flex;
     flex-direction: column;
-    gap: 1.5rem;
+    gap: 1rem;
 }
 
 /* Category Section */
 .cl-category {
     display: flex;
     flex-direction: column;
-    gap: .75rem;
+    gap: .5rem;
 }
 
 .cl-cat-badge {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    padding: 4px 12px;
-    border-radius: 8px;
+    gap: 5px;
+    padding: 2px 8px;
+    border-radius: 6px;
     font-size: 10px;
-    font-weight: 900;
+    font-weight: 700;
     text-transform: uppercase;
-    letter-spacing: .14em;
+    letter-spacing: .08em;
     border: 1px solid transparent;
     align-self: flex-start;
 }
@@ -404,23 +376,12 @@ check_permission('changelog', 'menu');
 }
 </style>
 
-<!-- Background glow blobs -->
-<div class="fixed inset-0 pointer-events-none overflow-hidden" style="z-index:-1">
-    <div style="position:absolute;top:-15%;left:-10%;width:45%;height:45%;background:color-mix(in srgb, var(--cl-accent) 6%, transparent);border-radius:50%;filter:blur(100px)"></div>
-    <div style="position:absolute;top:25%;right:-8%;width:35%;height:35%;background:color-mix(in srgb, #3b82f6 5%, transparent);border-radius:50%;filter:blur(90px)"></div>
-    <div style="position:absolute;bottom:-10%;left:25%;width:50%;height:40%;background:color-mix(in srgb, #8b5cf6 4%, transparent);border-radius:50%;filter:blur(120px)"></div>
-</div>
-
 <div class="cl-page">
 
     <!-- Header -->
     <div class="cl-header">
-        <div class="cl-label">
-            <i class="bi bi-rocket-takeoff-fill"></i>
-            System Evolution Feed
-        </div>
-        <h1 class="cl-title">Jejak <span>Inovasi</span></h1>
-        <p class="cl-subtitle">Menelusuri setiap langkah perubahan, perbaikan, dan fitur baru yang kami hadirkan.</p>
+        <h1 class="cl-title">Catatan Perubahan</h1>
+        <p class="cl-subtitle">Riwayat pembaruan, peningkatan, dan perbaikan sistem.</p>
     </div>
 
     <!-- Timeline -->

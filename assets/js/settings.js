@@ -534,59 +534,27 @@ function initSettingsPage() {
         });
     }
 
-    async function handleBackup(e) {
+    function handleBackup(e) {
         e.preventDefault();
         const btn = e.currentTarget;
         const originalHtml = btn.innerHTML;
         btn.disabled = true;
-        btn.innerHTML = `<svg class="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg> Membuat backup...`;
+        btn.innerHTML = `<svg class="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg> Menyiapkan unduhan...`;
 
-        try {
-            const response = await fetch(`${basePath}/api/backup_restore.php?action=backup`);
-            if (!response.ok) {
-                const errorData = await response.json();
-                throw new Error(errorData.message || 'Gagal membuat backup.');
-            }
+        // Gunakan unduhan langsung browser (tanpa fetch().blob()) agar file besar (~80MB) tidak gagal/timeout di memori JS
+        const a = document.createElement('a');
+        a.style.display = 'none';
+        a.href = `${basePath}/api/backup_restore.php?action=backup&t=${Date.now()}`;
+        a.setAttribute('data-spa-ignore', 'true');
+        document.body.appendChild(a);
+        a.click();
 
-            // Trigger file download
-            const blob = await response.blob();
-            const url = window.URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.style.display = 'none';
-            a.href = url;
-            // Dapatkan nama file dari header Content-Disposition
-            const disposition = response.headers.get('Content-Disposition');
-            let filename = 'backup.sql';
-            if (disposition && disposition.indexOf('attachment') !== -1) {
-                const filenameRegex = /filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/;
-                const matches = filenameRegex.exec(disposition);
-                if (matches && matches[1]) {
-                    filename = matches[1].replace(/['"]/g, '');
-                }
-            }
-            a.download = filename;
-
-            // Beri tahu router SPA di main.js untuk mengabaikan klik ini.
-            // Ini adalah solusi yang lebih andal daripada hanya mengandalkan setTimeout.
-            a.setAttribute('data-spa-ignore', 'true');
-
-            document.body.appendChild(a);
-            a.click();
-
-            // Bersihkan elemen link dan URL blob setelah jeda singkat untuk memastikan download dimulai.
-            setTimeout(() => {
-                document.body.removeChild(a);
-                window.URL.revokeObjectURL(url);
-            }, 150);
-
-            showToast('Backup berhasil diunduh.', 'success');
-
-        } catch (error) {
-            showToast(error.message, 'error');
-        } finally {
+        setTimeout(() => {
+            document.body.removeChild(a);
             btn.disabled = false;
             btn.innerHTML = originalHtml;
-        }
+            showToast('Unduhan backup database dimulai.', 'success');
+        }, 1200);
     }
 
     async function handleRestore(e) {
