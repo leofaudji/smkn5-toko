@@ -230,14 +230,23 @@ function repost_transaction($conn, $ref_type, $ref_id, $data_user_id, $logged_in
             }
         }
 
-        $is_kurang_bayar = round($bayar + $bayar_wb, 2) < round($total, 2);
+        $bayar_voucher = (float) ($res_h['bayar_voucher'] ?? 0);
+        if ($bayar_voucher > 0) {
+            $akun_voucher = get_setting('voucher_liability_account_id', null, $conn);
+            if ($akun_voucher) {
+                $stmt_gl->bind_param('isssiddiiii', $data_user_id, $tanggal, $keterangan, $nomor_referensi, $akun_voucher, $bayar_voucher, $zero, $ref_id, $null_val, $null_val, $logged_in_user_id);
+                $stmt_gl->execute();
+            }
+        }
+
+        $is_kurang_bayar = round($bayar + $bayar_wb + $bayar_voucher, 2) < round($total, 2);
         $is_hutang = ($payment_method === 'hutang' || $is_kurang_bayar);
 
         if ($is_hutang) {
             $cash_portion = max(0, $bayar);
-            $piutang_portion = max(0, $total - $bayar - $bayar_wb);
+            $piutang_portion = max(0, $total - $bayar - $bayar_wb - $bayar_voucher);
         } else {
-            $cash_portion = max(0, $total - $bayar_wb);
+            $cash_portion = max(0, $total - $bayar_wb - $bayar_voucher);
             $piutang_portion = 0;
         }
 

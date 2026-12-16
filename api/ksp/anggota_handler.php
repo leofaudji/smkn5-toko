@@ -338,7 +338,7 @@ function get_purchase_history($db)
     $saldo_wb = $anggota['saldo_wajib_belanja'] ?? 0;
 
     // 2. Hitung Total Piutang (Status Completed & Belum lunas)
-    $stmt_piutang = $db->prepare("SELECT SUM(total - bayar - bayar_wb) as total_piutang FROM penjualan WHERE customer_id = ? AND status = 'completed'");
+    $stmt_piutang = $db->prepare("SELECT SUM(total - bayar - bayar_wb - bayar_voucher) as total_piutang FROM penjualan WHERE customer_id = ? AND payment_method = 'hutang' AND status = 'completed'");
     $stmt_piutang->bind_param("i", $anggota_id);
     $stmt_piutang->execute();
     $piutang_res = stmt_fetch_assoc($stmt_piutang);

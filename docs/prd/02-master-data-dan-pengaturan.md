@@ -41,6 +41,7 @@ Modul ini adalah pondasi konfigurasi bisnis dari aplikasi Toko & Koperasi SMKN 5
      - Akun Harga Pokok Penjualan (HPP)
      - Akun Hutang Usaha / Supplier
      - Akun Hutang Wajib Belanja (WB)
+     - Akun Penampungan / Voucher Anggota (`voucher_liability_account_id`)
      - Akun Pendapatan Selisih Opname & Beban Selisih Opname
      - Akun Pendapatan Komisi Konsinyasi
 5. **Backup & Restore Database:**

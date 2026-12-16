@@ -28,12 +28,14 @@ function initLaporanPenjualanPage() {
     };
 
     const viewTypeSelect = document.getElementById('penjualan-view-type');
+    const paymentMethodSelect = document.getElementById('penjualan-payment-method');
     
     async function loadReport(page = 1) {
         const startDate = startDateInput.value.split('-').reverse().join('-');
         const endDate = endDateInput.value.split('-').reverse().join('-');
         const search = searchInput.value;
         const viewType = viewTypeSelect.value;
+        const paymentMethod = paymentMethodSelect ? paymentMethodSelect.value : '';
 
         if (!startDate || !endDate) {
             showToast('Harap pilih rentang tanggal.', 'error');
@@ -50,7 +52,8 @@ function initLaporanPenjualanPage() {
                 start_date: startDate,
                 end_date: endDate,
                 search: search,
-                view_type: viewType
+                view_type: viewType,
+                payment_method: paymentMethod
             });
             const response = await fetch(`${basePath}/api/laporan-penjualan?${params.toString()}`);
             const result = await response.json();
@@ -77,6 +80,7 @@ function initLaporanPenjualanPage() {
             'cash': 'Tunai/Cash',
             'transfer': 'Transfer Bank',
             'potong_saldo': 'Saldo WB',
+            'voucher': 'Voucher',
             'hutang': 'Hutang',
             'qris': 'QRIS'
         };
@@ -583,4 +587,4 @@ function initLaporanPenjualanPage() {
     });
 
     loadReport();
-}
+}

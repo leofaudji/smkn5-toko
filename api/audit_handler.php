@@ -78,7 +78,7 @@ try {
 
         // 2. AUDIT PIUTANG ANGGOTA
         $rcv_acc_id = get_setting('sales_receivable_account_id', null, $conn);
-        $sub_rcv = $conn->query("SELECT SUM(total - bayar - bayar_wb) as total FROM penjualan WHERE user_id = $user_id AND payment_method = 'hutang' AND status = 'completed'")->fetch_assoc()['total'] ?? 0;
+        $sub_rcv = $conn->query("SELECT SUM(total - bayar - bayar_wb - bayar_voucher) as total FROM penjualan WHERE user_id = $user_id AND payment_method = 'hutang' AND status = 'completed'")->fetch_assoc()['total'] ?? 0;
         $gl_rcv = get_gl_balance($conn, $rcv_acc_id, $user_id);
         $results[] = [
             'module' => 'Piutang Anggota',
@@ -271,8 +271,17 @@ try {
                     }
                 }
 
-                $piutang_portion = ($payment_method === 'hutang') ? ($total - $bayar - $bayar_wb) : 0;
-                $cash_portion = $total - $bayar_wb - $piutang_portion;
+                $bayar_voucher = (float) ($res_h['bayar_voucher'] ?? 0);
+                if ($bayar_voucher > 0) {
+                    $akun_voucher = get_setting('voucher_liability_account_id', null, $conn);
+                    if ($akun_voucher) {
+                        $stmt_gl->bind_param('isssiddiiii', $data_user_id, $tanggal, $keterangan, $nomor_referensi, $akun_voucher, $bayar_voucher, $zero, $ref_id, $null_val, $null_val, $logged_in_user_id);
+                        $stmt_gl->execute();
+                    }
+                }
+
+                $piutang_portion = ($payment_method === 'hutang') ? max(0, $total - $bayar - $bayar_wb - $bayar_voucher) : 0;
+                $cash_portion = max(0, $total - $bayar_wb - $bayar_voucher - $piutang_portion);
 
                 if ($cash_portion > 0) {
                     $cash_acc = get_setting('default_sales_cash_account_id', null, $conn);
@@ -515,8 +524,17 @@ try {
                     }
                 }
 
-                $piutang_portion = ($payment_method === 'hutang') ? ($total - $bayar - $bayar_wb) : 0;
-                $cash_portion = $total - $bayar_wb - $piutang_portion;
+                $bayar_voucher = (float) ($res_h['bayar_voucher'] ?? 0);
+                if ($bayar_voucher > 0) {
+                    $akun_voucher = get_setting('voucher_liability_account_id', null, $conn);
+                    if ($akun_voucher) {
+                        $stmt_gl->bind_param('isssiddiiii', $user_id, $tanggal, $keterangan, $nomor_referensi, $akun_voucher, $bayar_voucher, $zero, $ref_id, $null_val, $null_val, $logged_in_user_id);
+                        $stmt_gl->execute();
+                    }
+                }
+
+                $piutang_portion = ($payment_method === 'hutang') ? max(0, $total - $bayar - $bayar_wb - $bayar_voucher) : 0;
+                $cash_portion = max(0, $total - $bayar_wb - $bayar_voucher - $piutang_portion);
 
                 if ($cash_portion > 0) {
                     $cash_acc = get_setting('default_sales_cash_account_id', null, $conn);

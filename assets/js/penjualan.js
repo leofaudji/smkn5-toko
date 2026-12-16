@@ -120,6 +120,7 @@ function initPenjualanPage() {
             'cash': 'Tunai/Cash',
             'transfer': 'Transfer Bank',
             'potong_saldo': 'Saldo WB',
+            'voucher': 'Voucher',
             'hutang': 'Hutang',
             'qris': 'QRIS'
         };
@@ -222,6 +223,7 @@ function initPenjualanPage() {
                             ${detail.discount > 0 ? `<tr><td>Diskon</td><td class="text-end">-${formatRupiah(detail.discount)}</td></tr>` : ''}
                             <tr><td>Total</td><td class="text-end fw-bold">${formatRupiah(detail.total)}</td></tr>
                             ${detail.bayar_wb > 0 ? `<tr><td>Potong WB</td><td class="text-end">${formatRupiah(detail.bayar_wb)}</td></tr>` : ''}
+                            ${detail.bayar_voucher > 0 ? `<tr><td>Voucher</td><td class="text-end">${formatRupiah(detail.bayar_voucher)}</td></tr>` : ''}
                             ${detail.bayar > 0 ? `<tr><td>${getPaymentMethodName(detail.payment_method)}</td><td class="text-end">${formatRupiah(detail.bayar)}</td></tr>` : ''}
                             <tr><td>Kembali</td><td class="text-end">${formatRupiah(detail.kembali)}</td></tr>
                         </table>
@@ -325,6 +327,11 @@ function initPenjualanPage() {
                                 <div class="flex justify-between text-sm">
                                     <span class="text-gray-600 dark:text-gray-400">Potong WB</span>
                                     <span class="font-medium">${formatRupiah(detail.bayar_wb)}</span>
+                                </div>` : ''}
+                                ${detail.bayar_voucher > 0 ? `
+                                <div class="flex justify-between text-sm">
+                                    <span class="text-gray-600 dark:text-gray-400">Voucher</span>
+                                    <span class="font-medium text-amber-600">${formatRupiah(detail.bayar_voucher)}</span>
                                 </div>` : ''}
                                 ${detail.bayar > 0 ? `
                                 <div class="flex justify-between text-sm">
@@ -630,6 +637,72 @@ function initPenjualanPage() {
         document.getElementById('product-suggestions')?.classList.add('hidden'); // Sembunyikan saran setelah render
     };
 
+    const bayarVoucherInput = document.getElementById('bayar_voucher');
+    let voucherBalanceInfo = null;
+
+    const updateVoucherBalanceUI = (voucherAmount = 0) => {
+        const container = document.getElementById('voucher-balance-container');
+        const display = document.getElementById('voucher-balance-display');
+        const warning = document.getElementById('voucher-balance-warning');
+        const method = document.getElementById('payment_method')?.value;
+        if (!container || !display || !warning) return;
+
+        const showBox = (method === 'voucher' || voucherAmount > 0);
+        container.classList.toggle('hidden', !showBox);
+        if (!showBox) return;
+
+        if (!voucherBalanceInfo) {
+            display.textContent = 'Memuat...';
+            warning.classList.add('hidden');
+            return;
+        }
+        if (!voucherBalanceInfo.configured) {
+            display.textContent = 'Belum Diatur';
+            display.className = 'font-bold text-red-600 dark:text-red-400';
+            warning.textContent = 'Atur Akun Penampungan / Voucher di menu Pengaturan Akuntansi terlebih dahulu.';
+            warning.classList.remove('hidden');
+            return;
+        }
+
+        const sisa = Math.max(0, parseFloat(voucherBalanceInfo.balance) || 0);
+        display.textContent = formatRupiah(sisa);
+        const isInsufficient = sisa <= 0 || voucherAmount > sisa;
+        display.className = isInsufficient
+            ? 'font-bold text-red-600 dark:text-red-400'
+            : 'font-bold text-emerald-700 dark:text-emerald-300';
+
+        if (sisa <= 0) {
+            warning.textContent = 'Saldo penampungan voucher sudah habis (Rp 0). Gunakan metode bayar lain.';
+            warning.classList.remove('hidden');
+        } else if (voucherAmount > sisa) {
+            warning.textContent = `Nominal voucher melebihi sisa saldo penampungan (${formatRupiah(sisa)}).`;
+            warning.classList.remove('hidden');
+        } else {
+            warning.classList.add('hidden');
+        }
+    };
+
+    const loadVoucherBalance = async (voucherAmount = 0) => {
+        try {
+            const res = await fetch(`${basePath}/api/penjualan?action=get_voucher_balance`);
+            const json = await res.json();
+            if (json.status === 'success') {
+                voucherBalanceInfo = json.data;
+            }
+        } catch (e) {
+            console.error('Failed to load voucher balance:', e);
+        }
+        updateVoucherBalanceUI(voucherAmount);
+    };
+
+    bayarVoucherInput?.addEventListener('input', () => {
+        const val = parseFloat(bayarVoucherInput.value) || 0;
+        if (val > 0 && !voucherBalanceInfo) {
+            loadVoucherBalance(val);
+        }
+        updateSummary();
+    });
+
     const updateSummary = () => {
         const subtotal = cart.reduce((sum, item) => sum + (item.harga_jual * item.qty), 0);
         const itemDiscounts = cart.reduce((sum, item) => sum + (parseFloat(item.discount) || 0), 0);
@@ -647,16 +720,19 @@ function initPenjualanPage() {
         const profit = total - totalCost;
 
         const bayarWb = parseFloat(bayarWbInput?.value) || 0;
+        const bayarVoucher = parseFloat(bayarVoucherInput?.value) || 0;
         
         // Auto-fill bayar jika metode pembayaran bukan tunai (Transfer/QRIS)
         const paymentMethod = document.getElementById('payment_method');
         const bayarInput = document.getElementById('bayar');
         if (paymentMethod && bayarInput && (paymentMethod.value === 'transfer' || paymentMethod.value === 'qris')) {
-            bayarInput.value = Math.max(0, total - bayarWb);
+            bayarInput.value = Math.max(0, total - bayarWb - bayarVoucher);
         }
 
+        updateVoucherBalanceUI(bayarVoucher);
+
         const bayar = parseFloat(bayarInput.value) || 0;
-        const kembali = (bayar + bayarWb) - total;
+        const kembali = (bayar + bayarWb + bayarVoucher) - total;
 
         document.getElementById('subtotal').textContent = formatRupiah(subtotal);
         document.getElementById('total').textContent = formatRupiah(total);
@@ -743,6 +819,18 @@ function initPenjualanPage() {
             document.getElementById('bayar').value = 0;
             document.getElementById('bayar').placeholder = "DP (Opsional)";
         }
+
+        if (method === 'voucher') {
+            const totalText = document.getElementById('total')?.textContent || '0';
+            const totalVal = parseFloat(totalText.replace(/[^0-9,-]+/g, '').replace(',', '.')) || 0;
+            const bayarWbVal = parseFloat(bayarWbInput?.value) || 0;
+            if (bayarVoucherInput) {
+                bayarVoucherInput.value = Math.max(0, totalVal - bayarWbVal);
+                bayarVoucherInput.focus();
+            }
+            document.getElementById('bayar').value = 0;
+            loadVoucherBalance(Math.max(0, totalVal - bayarWbVal));
+        }
         
         updateSummary(); // Update summary to auto-fill amount if non-cash
     });
@@ -756,9 +844,10 @@ function initPenjualanPage() {
         }
         const totalText = document.getElementById('total').textContent;
         const bayarWb = parseFloat(bayarWbInput?.value) || 0;
+        const bayarVoucher = parseFloat(bayarVoucherInput?.value) || 0;
         // Extract number from "Rp 123.456"
         const totalValue = parseFloat(totalText.replace(/[^0-9,-]+/g,"").replace(",", "."));
-        const sisaTagihan = Math.max(0, totalValue - bayarWb);
+        const sisaTagihan = Math.max(0, totalValue - bayarWb - bayarVoucher);
         
         const bayarInput = document.getElementById('bayar');
         if (bayarInput && !isNaN(totalValue)) {
@@ -1130,12 +1219,18 @@ function initPenjualanPage() {
         const total = subtotal - totalDiscount;
         const bayar = parseFloat(document.getElementById('bayar').value) || 0;
         const bayarWb = parseFloat(document.getElementById('bayar_wb')?.value) || 0;
+        let bayarVoucher = parseFloat(document.getElementById('bayar_voucher')?.value) || 0;
 
         // Validasi tambahan untuk non-tunai
         let paymentMethod = document.getElementById('payment_method')?.value || 'cash';
-        // Auto-switch ke potong_saldo jika bayar cash 0 dan ada bayar WB
-        if (bayar <= 0 && bayarWb > 0) {
+        if (paymentMethod === 'voucher' && bayarVoucher <= 0 && bayar > 0) {
+            bayarVoucher = Math.min(bayar, Math.max(0, total - bayarWb));
+        }
+        // Auto-switch ke potong_saldo / voucher jika bayar cash 0
+        if (bayar <= 0 && bayarWb > 0 && bayarVoucher <= 0) {
             paymentMethod = 'potong_saldo';
+        } else if (bayar <= 0 && bayarVoucher > 0 && bayarWb <= 0) {
+            paymentMethod = 'voucher';
         }
         const paymentAccountId = document.getElementById('payment_account_id')?.value;
 
@@ -1147,7 +1242,21 @@ function initPenjualanPage() {
             showToast('Keranjang belanja masih kosong.', 'warning');
             return;
         }
-        if (paymentMethod !== 'hutang' && (bayar + bayarWb) < total) {
+        if (bayarVoucher > 0 || paymentMethod === 'voucher') {
+            if (!document.getElementById('anggota_id').value) {
+                showToast('Harap pilih Anggota terlebih dahulu untuk pembayaran menggunakan Voucher.', 'warning');
+                return;
+            }
+            if (!voucherBalanceInfo || !voucherBalanceInfo.configured) {
+                showToast('Akun Penampungan / Voucher belum diatur di Pengaturan Akuntansi.', 'error');
+                return;
+            }
+            if (bayarVoucher > (parseFloat(voucherBalanceInfo.balance) || 0)) {
+                showToast(`Saldo penampungan voucher tidak mencukupi. Sisa saldo: ${formatRupiah(Math.max(0, parseFloat(voucherBalanceInfo.balance) || 0))}`, 'error');
+                return;
+            }
+        }
+        if (paymentMethod !== 'hutang' && (bayar + bayarWb + bayarVoucher) < total) {
             const anggotaId = document.getElementById('anggota_id').value;
             if (!anggotaId) {
                 showToast('Jumlah bayar kurang. Pilih anggota jika sisa tagihan ingin dicatat sebagai hutang.', 'warning');
@@ -1184,7 +1293,8 @@ function initPenjualanPage() {
             total_hpp: totalHPP, // Kirim total HPP untuk jurnal (Debit HPP, Kredit Persediaan)
             bayar: bayar,
             bayar_wb: bayarWb,
-            kembali: (bayar + bayarWb) - total,
+            bayar_voucher: bayarVoucher,
+            kembali: (bayar + bayarWb + bayarVoucher) - total,
             catatan: document.getElementById('catatan').value || '', // Ambil nilai dari input catatan
             payment_method: paymentMethod,
             payment_account_id: paymentAccountId,

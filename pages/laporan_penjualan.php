@@ -42,6 +42,18 @@ check_permission('laporan_penjualan', 'menu');
                     </select>
                 </div>
                 <div class="md:col-span-3">
+                    <label for="penjualan-payment-method" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Metode Bayar</label>
+                    <select id="penjualan-payment-method" class="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white shadow-sm focus:border-primary focus:ring-primary sm:text-sm">
+                        <option value="">Semua Metode</option>
+                        <option value="cash">Tunai</option>
+                        <option value="transfer">Transfer Bank</option>
+                        <option value="qris">QRIS</option>
+                        <option value="potong_saldo">Saldo WB</option>
+                        <option value="voucher">Voucher</option>
+                        <option value="hutang">Hutang</option>
+                    </select>
+                </div>
+                <div class="md:col-span-3">
                     <label for="penjualan-orientation" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Format Kertas PDF</label>
                     <select id="penjualan-orientation" class="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white shadow-sm focus:border-primary focus:ring-primary sm:text-sm">
                         <option value="landscape" selected>Landscape (Lebar - Anti Terpotong)</option>

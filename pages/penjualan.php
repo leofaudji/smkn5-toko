@@ -37,6 +37,7 @@ check_permission('penjualan', 'menu');
                         <option value="transfer">Transfer Bank</option>
                         <option value="qris">QRIS</option>
                         <option value="potong_saldo">Saldo WB</option>
+                        <option value="voucher">Voucher</option>
                         <option value="hutang">Hutang</option>
                     </select>
                 </div>
@@ -211,6 +212,7 @@ check_permission('penjualan', 'menu');
                                         <option value="transfer">Transfer Bank</option>
                                         <option value="qris">QRIS</option>
                                         <option value="potong_saldo">Saldo WB</option>
+                                        <option value="voucher">Voucher</option>
                                         <option value="hutang">Hutang (Tempo)</option>
                                     </select>
                                 </div>
@@ -219,6 +221,21 @@ check_permission('penjualan', 'menu');
                                     <select id="payment_account_id" class="w-48 text-right rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white shadow-sm focus:border-primary focus:ring-primary sm:text-sm py-1">
                                         <option value="">-- Pilih Akun Bank --</option>
                                     </select>
+                                </div>
+
+                                <!-- Input Voucher Anggota (Split Payment) -->
+                                <div id="voucher-payment-container" class="flex justify-between items-center bg-amber-50 dark:bg-amber-900/20 p-2 rounded">
+                                    <label for="bayar_voucher" class="text-sm font-medium text-amber-800 dark:text-amber-300">Gunakan Voucher</label>
+                                    <input type="number" id="bayar_voucher" min="0" class="w-32 text-right rounded-md border-amber-300 dark:border-amber-600 dark:bg-gray-700 dark:text-white shadow-sm focus:border-amber-500 focus:ring-amber-500 sm:text-sm py-1" placeholder="0">
+                                </div>
+
+                                <!-- Info Sisa Saldo Voucher / Penampungan -->
+                                <div id="voucher-balance-container" class="hidden flex flex-col gap-1 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 p-2.5 rounded-md">
+                                    <div class="flex justify-between items-center text-xs">
+                                        <span class="font-medium text-amber-800 dark:text-amber-200">Sisa Saldo Penampungan Voucher</span>
+                                        <span id="voucher-balance-display" class="font-bold text-amber-900 dark:text-amber-100">Memuat...</span>
+                                    </div>
+                                    <p id="voucher-balance-warning" class="hidden text-[11px] font-medium text-red-600 dark:text-red-400"></p>
                                 </div>
                                 
                                 <!-- Input Saldo WB -->

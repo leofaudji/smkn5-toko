@@ -34,9 +34,57 @@ switch ($action) {
     case 'member_purchase_history':
         member_purchase_history($db);
         break;
+    case 'get_voucher_balance':
+        get_voucher_balance($db);
+        break;
     default:
         send_error_response('Aksi tidak valid.', 405);
         break;
+}
+
+function get_voucher_balance_data($db, $user_id = 1)
+{
+    $acc_id = get_setting('voucher_liability_account_id', null, $db);
+    if (!$acc_id) {
+        return ['configured' => false, 'account_id' => null, 'kode_akun' => null, 'nama_akun' => null, 'balance' => 0.0];
+    }
+
+    $acc_id = (int)$acc_id;
+    $stmt = $db->prepare("SELECT id, kode_akun, nama_akun, saldo_awal FROM accounts WHERE id = ? AND user_id = ? LIMIT 1");
+    $stmt->bind_param('ii', $acc_id, $user_id);
+    $stmt->execute();
+    $acc = stmt_fetch_assoc($stmt);
+    $stmt->close();
+
+    if (!$acc) {
+        return ['configured' => false, 'account_id' => null, 'kode_akun' => null, 'nama_akun' => null, 'balance' => 0.0];
+    }
+
+    $stmt_gl = $db->prepare("SELECT COALESCE(SUM(kredit - debit), 0) AS net_gl FROM general_ledger WHERE account_id = ? AND user_id = ?");
+    $stmt_gl->bind_param('ii', $acc_id, $user_id);
+    $stmt_gl->execute();
+    $gl_row = stmt_fetch_assoc($stmt_gl);
+    $stmt_gl->close();
+
+    $balance = (float)$acc['saldo_awal'] + (float)($gl_row['net_gl'] ?? 0);
+
+    return [
+        'configured' => true,
+        'account_id' => (int)$acc['id'],
+        'kode_akun' => $acc['kode_akun'],
+        'nama_akun' => $acc['nama_akun'],
+        'balance' => $balance,
+    ];
+}
+
+function get_voucher_balance($db)
+{
+    try {
+        $data = get_voucher_balance_data($db, 1);
+        echo json_encode(['status' => 'success', 'data' => $data]);
+    } catch (Exception $e) {
+        send_error_response('Gagal mengambil saldo voucher: ' . $e->getMessage(), 500);
+    }
 }
 
 function get_all_penjualan($db)
@@ -94,6 +142,8 @@ function get_all_penjualan($db)
         if (!empty($paymentMethod)) {
             if ($paymentMethod === 'potong_saldo') {
                 $whereClauses[] = "p.bayar_wb > 0";
+            } elseif ($paymentMethod === 'voucher') {
+                $whereClauses[] = "(p.bayar_voucher > 0 OR p.payment_method = 'voucher')";
             } else {
                 $whereClauses[] = "p.payment_method = ?";
                 $params[] = $paymentMethod;
@@ -189,6 +239,7 @@ function store_penjualan($db)
     $total = $data['total'];
     $bayar = (float) ($data['bayar'] ?? 0);
     $bayar_wb = (float) ($data['bayar_wb'] ?? 0);
+    $bayar_voucher = (float) ($data['bayar_voucher'] ?? 0);
     $anggota_id = !empty($data['anggota_id']) ? (int) $data['anggota_id'] : null;
     $kembali = $data['kembali'];
     $keterangan = isset($data['catatan']) ? trim($data['catatan']) : '';
@@ -197,6 +248,12 @@ function store_penjualan($db)
     $payment_method = $data['payment_method'] ?? 'cash';
     $payment_account_id = $data['payment_account_id'] ?? null;
     $is_hutang = ($payment_method === 'hutang');
+
+    // Backward compatibility: jika metode bayar voucher tanpa nominal terpisah
+    if ($payment_method === 'voucher' && $bayar_voucher <= 0 && $bayar > 0) {
+        $bayar_voucher = min($bayar, max(0, (float)$total - $bayar_wb));
+        $bayar = max(0, $bayar - $bayar_voucher);
+    }
 
     $db->begin_transaction();
 
@@ -215,8 +272,22 @@ function store_penjualan($db)
             $stmt_cek->close();
         }
 
+        // Validasi Voucher jika digunakan
+        if ($bayar_voucher > 0 || $payment_method === 'voucher') {
+            if (!$anggota_id) {
+                throw new Exception("Anggota harus dipilih untuk pembayaran menggunakan Voucher.");
+            }
+            $voucherInfo = get_voucher_balance_data($db, $user_id);
+            if (!$voucherInfo['configured']) {
+                throw new Exception("Akun Penampungan / Voucher belum diatur di Pengaturan Akuntansi.");
+            }
+            if ($bayar_voucher > 0 && round($bayar_voucher, 2) > round($voucherInfo['balance'], 2)) {
+                throw new Exception("Saldo penampungan voucher tidak mencukupi. Sisa saldo: Rp " . number_format(max(0, $voucherInfo['balance']), 0, ',', '.'));
+            }
+        }
+
         // Validasi Hutang atau Kurang Bayar
-        $is_kurang_bayar = round($bayar + $bayar_wb, 2) < round($total, 2);
+        $is_kurang_bayar = round($bayar + $bayar_wb + $bayar_voucher, 2) < round($total, 2);
         if ($is_kurang_bayar) {
             $is_hutang = true;
             $payment_method = 'hutang';
@@ -258,10 +329,10 @@ function store_penjualan($db)
         }
 
         $stmt = $db->prepare(
-            "INSERT INTO penjualan (user_id, customer_id, nomor_referensi, tanggal_penjualan, customer_name, subtotal, discount, total, bayar, bayar_wb, kembali, keterangan, created_by, payment_method) 
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+            "INSERT INTO penjualan (user_id, customer_id, nomor_referensi, tanggal_penjualan, customer_name, subtotal, discount, total, bayar, bayar_wb, bayar_voucher, kembali, keterangan, created_by, payment_method) 
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
         );
-        $stmt->bind_param('iisssdddddssis', $user_id, $anggota_id, $nomor_referensi, $tanggal, $customer_name, $subtotal, $discount, $total, $bayar, $bayar_wb, $kembali, $keterangan, $logged_in_user_id, $payment_method);
+        $stmt->bind_param('iisssdddddddsis', $user_id, $anggota_id, $nomor_referensi, $tanggal, $customer_name, $subtotal, $discount, $total, $bayar, $bayar_wb, $bayar_voucher, $kembali, $keterangan, $logged_in_user_id, $payment_method);
         $stmt->execute();
         $penjualanId = $stmt->insert_id;
         $stmt->close();
@@ -421,15 +492,32 @@ function store_penjualan($db)
             }
         }
 
+        // A2. Debit Akun Penampungan / Voucher (Jika ada bayar_voucher)
+        if ($bayar_voucher > 0) {
+            $voucherInfo = get_voucher_balance_data($db, $user_id);
+            if (!$voucherInfo['configured']) {
+                throw new Exception("Akun Penampungan / Voucher belum diatur di Pengaturan Akuntansi.");
+            }
+            if (round($bayar_voucher, 2) > round($voucherInfo['balance'], 2)) {
+                throw new Exception("Saldo penampungan voucher tidak mencukupi. Sisa saldo: Rp " . number_format(max(0, $voucherInfo['balance']), 0, ',', '.'));
+            }
+            $ket_voucher = "Pembayaran Voucher #$nomor_referensi ($customer_name)";
+            $stmt_gl->bind_param('isssiddiiii', $user_id, $tanggal, $ket_voucher, $nomor_referensi, $voucherInfo['account_id'], $bayar_voucher, $zero, $penjualanId, $null_val, $null_val, $logged_in_user_id);
+            $stmt_gl->execute();
+        }
+
         // B. Debit Kas / Piutang
-        $debit_acc_id = ($payment_method === 'cash' || $is_hutang) ? get_setting('default_sales_cash_account_id', null, $db) : ($payment_account_id ?: get_setting('default_sales_cash_account_id', null, $db));
         if ($is_hutang) {
             $cash_portion = max(0, $bayar);
-            $piutang_portion = max(0, $total - $bayar - $bayar_wb);
+            $piutang_portion = max(0, $total - $bayar - $bayar_wb - $bayar_voucher);
         } else {
-            $cash_portion = max(0, $total - $bayar_wb);
+            $cash_portion = max(0, $total - $bayar_wb - $bayar_voucher);
             $piutang_portion = 0;
         }
+
+        $debit_acc_id = ($payment_method === 'cash' || $is_hutang || $payment_method === 'voucher')
+            ? get_setting('default_sales_cash_account_id', null, $db)
+            : ($payment_account_id ?: get_setting('default_sales_cash_account_id', null, $db));
 
         if ($cash_portion > 0) {
             $stmt_gl->bind_param('isssiddiiii', $user_id, $tanggal, $keterangan, $nomor_referensi, $debit_acc_id, $cash_portion, $zero, $penjualanId, $null_val, $null_val, $logged_in_user_id);
@@ -612,7 +700,7 @@ function void_penjualan($db)
         }
 
         // 5. Update status transaksi menjadi 'void'
-        $stmt_void = $db->prepare("UPDATE penjualan SET status = 'void', total = 0, bayar = 0, bayar_wb = 0, kembali = 0 WHERE id = ?");
+        $stmt_void = $db->prepare("UPDATE penjualan SET status = 'void', total = 0, bayar = 0, bayar_wb = 0, bayar_voucher = 0, kembali = 0 WHERE id = ?");
         $stmt_void->bind_param('i', $id);
         $stmt_void->execute();
         $stmt_void->close();
@@ -896,6 +984,7 @@ function update_penjualan($db)
         $total = $data['total'];
         $bayar = (float) ($data['bayar'] ?? 0);
         $bayar_wb = (float) ($data['bayar_wb'] ?? 0);
+        $bayar_voucher = (float) ($data['bayar_voucher'] ?? 0);
         $kembali = $data['kembali'];
         $keterangan = isset($data['catatan']) ? trim($data['catatan']) : '';
         if (empty($keterangan))
@@ -906,8 +995,26 @@ function update_penjualan($db)
         $anggota_id = !empty($data['anggota_id']) ? (int) $data['anggota_id'] : null;
         $is_hutang = ($payment_method === 'hutang');
 
+        if ($payment_method === 'voucher' && $bayar_voucher <= 0 && $bayar > 0) {
+            $bayar_voucher = min($bayar, max(0, (float)$total - $bayar_wb));
+            $bayar = max(0, $bayar - $bayar_voucher);
+        }
+
+        if ($bayar_voucher > 0 || $payment_method === 'voucher') {
+            if (!$anggota_id) {
+                throw new Exception("Anggota harus dipilih untuk pembayaran menggunakan Voucher.");
+            }
+            $voucherInfo = get_voucher_balance_data($db, $user_id);
+            if (!$voucherInfo['configured']) {
+                throw new Exception("Akun Penampungan / Voucher belum diatur di Pengaturan Akuntansi.");
+            }
+            if ($bayar_voucher > 0 && round($bayar_voucher, 2) > round($voucherInfo['balance'], 2)) {
+                throw new Exception("Saldo penampungan voucher tidak mencukupi. Sisa saldo: Rp " . number_format(max(0, $voucherInfo['balance']), 0, ',', '.'));
+            }
+        }
+
         // Validasi Hutang atau Kurang Bayar (Auto-detect)
-        $is_kurang_bayar = round($bayar + $bayar_wb, 2) < round($total, 2);
+        $is_kurang_bayar = round($bayar + $bayar_wb + $bayar_voucher, 2) < round($total, 2);
         if ($is_kurang_bayar) {
             $is_hutang = true;
             $payment_method = 'hutang';
@@ -920,11 +1027,11 @@ function update_penjualan($db)
         $stmt_upd = $db->prepare(
             "UPDATE penjualan SET 
                 tanggal_penjualan = ?, customer_id = ?, customer_name = ?, 
-                subtotal = ?, discount = ?, total = ?, bayar = ?, bayar_wb = ?, kembali = ?, 
+                subtotal = ?, discount = ?, total = ?, bayar = ?, bayar_wb = ?, bayar_voucher = ?, kembali = ?, 
                 keterangan = ?, payment_method = ?
              WHERE id = ? AND user_id = ?"
         );
-        $stmt_upd->bind_param('sisddddddssii', $tanggal, $anggota_id, $customer_name, $subtotal, $discount, $total, $bayar, $bayar_wb, $kembali, $keterangan, $payment_method, $id, $user_id);
+        $stmt_upd->bind_param('sisdddddddssii', $tanggal, $anggota_id, $customer_name, $subtotal, $discount, $total, $bayar, $bayar_wb, $bayar_voucher, $kembali, $keterangan, $payment_method, $id, $user_id);
         $stmt_upd->execute();
         $stmt_upd->close();
 
@@ -1074,16 +1181,32 @@ function update_penjualan($db)
             }
         }
 
+        // 7.1b. Handle Voucher Liability Debit (Jika ada bayar_voucher)
+        if ($bayar_voucher > 0) {
+            $voucherInfo = get_voucher_balance_data($db, $user_id);
+            if (!$voucherInfo['configured']) {
+                throw new Exception("Akun Penampungan / Voucher belum diatur di Pengaturan Akuntansi.");
+            }
+            if (round($bayar_voucher, 2) > round($voucherInfo['balance'], 2)) {
+                throw new Exception("Saldo penampungan voucher tidak mencukupi. Sisa saldo: Rp " . number_format(max(0, $voucherInfo['balance']), 0, ',', '.'));
+            }
+            $ket_voucher_gl = "Pembayaran Voucher #{$old_penjualan['nomor_referensi']} ($customer_name)";
+            $gl_stmt->bind_param('isssiddii', $user_id, $tanggal, $ket_voucher_gl, $old_penjualan['nomor_referensi'], $voucherInfo['account_id'], $bayar_voucher, $zero, $id, $logged_in_user_id);
+            $gl_stmt->execute();
+        }
+
         // 7.2. Debit Kas / Piutang
-        $debit_acc_id = ($payment_method === 'cash' || $is_hutang) ? get_setting('default_sales_cash_account_id', null, $db) : ($payment_account_id ?: get_setting('default_sales_cash_account_id', null, $db));
-        
         if ($is_hutang) {
             $cash_portion = max(0, $bayar);
-            $piutang_portion = max(0, $total - $bayar - $bayar_wb);
+            $piutang_portion = max(0, $total - $bayar - $bayar_wb - $bayar_voucher);
         } else {
-            $cash_portion = max(0, $total - $bayar_wb);
+            $cash_portion = max(0, $total - $bayar_wb - $bayar_voucher);
             $piutang_portion = 0;
         }
+
+        $debit_acc_id = ($payment_method === 'cash' || $is_hutang || $payment_method === 'voucher')
+            ? get_setting('default_sales_cash_account_id', null, $db)
+            : ($payment_account_id ?: get_setting('default_sales_cash_account_id', null, $db));
 
         if ($cash_portion > 0) {
             if (!$debit_acc_id) throw new Exception("Akun Kas belum diatur.");

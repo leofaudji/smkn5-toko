@@ -2,6 +2,19 @@
 
 Seluruh pembaruan, peningkatan, dan perbaikan aplikasi dicatat di sini agar Anda selalu mengetahui perkembangan terbaru.
 
+## [2.0.6] - 2026-12-16
+### FITUR BARU
+- **Metode Bayar Voucher di Kasir**: Menambahkan pilihan metode pembayaran **Voucher** serta kolom **Gunakan Voucher** pada halaman Penjualan sehingga bisa dikombinasikan dengan Tunai/Transfer/QRIS/Saldo WB, mewajibkan pemilihan Anggota, menampilkan sisa saldo voucher di kasir, serta menolak transaksi otomatis jika saldo habis atau tidak mencukupi.
+- **Pengaturan Akun Penampungan Voucher**: Menambahkan opsi **Akun Penampungan / Voucher Anggota** pada menu Pengaturan Akuntansi agar akun liabilitas penampungan dapat dipilih sesuai kebutuhan koperasi.
+- **Filter Metode Bayar di Laporan Penjualan**: Menambahkan filter metode bayar (termasuk **Voucher**) pada halaman Laporan Penjualan untuk memudahkan rekapitulasi pemakaian voucher anggota.
+
+### PENINGKATAN
+- **Menu Laporan Lebih Terstruktur**: Mengelompokkan sub-menu Laporan ke dalam 4 kategori (**Penjualan**, **Pembelian & Stok**, **Pertumbuhan & Analisis**, serta **Keuangan & Audit**) agar lebih mudah dicari.
+- **Tampilan Catatan Perubahan Minimalis**: Menyederhanakan tampilan halaman Catatan Perubahan agar lebih ringkas, bersih, dan nyaman dibaca.
+
+### PERBAIKAN
+- **Akurasi Piutang & Struk Pembayaran Voucher**: Memastikan transaksi kombinasi Voucher dan Hutang menghitung sisa piutang dengan benar di Laporan Piutang (web & PDF), profil anggota, cetak struk PDF, serta fitur Audit Saldo & Audit Transaksi.
+
 ## [2.0.4] - 2026-12-10
 ### PENINGKATAN
 - **Tampilan Login Baru**: Memperbarui halaman login operator agar lebih rapi, responsif di layar komputer maupun ponsel, serta menampilkan logo aplikasi yang lebih jelas.

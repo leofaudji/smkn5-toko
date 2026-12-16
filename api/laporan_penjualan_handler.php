@@ -20,6 +20,7 @@ try {
     $start_date = $_GET['start_date'] ?? '';
     $end_date = $_GET['end_date'] ?? '';
     $search = $_GET['search'] ?? '';
+    $payment_method = $_GET['payment_method'] ?? '';
 
     $where_clauses = ['p.user_id = ?'];
     $params = ['i', $user_id];
@@ -40,9 +41,20 @@ try {
         $searchTerm = '%' . $search . '%';
         array_push($params, $searchTerm, $searchTerm);
     }
+    if (!empty($payment_method)) {
+        if ($payment_method === 'potong_saldo') {
+            $where_clauses[] = 'p.bayar_wb > 0';
+        } elseif ($payment_method === 'voucher') {
+            $where_clauses[] = "(p.bayar_voucher > 0 OR p.payment_method = 'voucher')";
+        } else {
+            $where_clauses[] = 'p.payment_method = ?';
+            $params[0] .= 's';
+            $params[] = $payment_method;
+        }
+    }
 
     // ── Logika Caching Redis ───────────────────────────────────────
-    $cache_key = "report:sales:{$user_id}:" . md5($start_date . $end_date . $search . "_{$view_type}_{$limit}_{$offset}");
+    $cache_key = "report:sales:{$user_id}:" . md5($start_date . $end_date . $search . $payment_method . "_{$view_type}_{$limit}_{$offset}");
     check_redis_cache($cache_key);
 
     $where_sql = 'WHERE ' . implode(' AND ', $where_clauses);

@@ -378,6 +378,16 @@ function initSettingsPage() {
                         <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">Akun liabilitas untuk menampung saldo simpanan wajib belanja anggota.</p>
                     </div>
                     <hr class="border-gray-200 dark:border-gray-700">
+                    <h6 class="text-base font-medium text-gray-600 dark:text-gray-400">Default Voucher / Penampungan</h6>
+                    <div>
+                        <label for="voucher_liability_account_id" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Akun Penampungan / Voucher Anggota</label>
+                        <select class="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 shadow-sm focus:border-primary focus:ring-primary sm:text-sm" id="voucher_liability_account_id" name="voucher_liability_account_id">
+                            <option value="">-- Pilih Akun Liabilitas --</option>
+                            ${liabilityOptions}
+                        </select>
+                        <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">Akun liabilitas/penampungan yang saldonya akan dipotong saat anggota berbelanja menggunakan metode bayar Voucher.</p>
+                    </div>
+                    <hr class="border-gray-200 dark:border-gray-700">
                     <h6 class="text-base font-medium text-gray-600 dark:text-gray-400">Default Persediaan</h6>
                     <div>
                         <label for="default_inventory_account_id" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Akun Persediaan Default</label>
@@ -418,6 +428,9 @@ function initSettingsPage() {
             }
             if (settings.wajib_belanja_liability_account_id) {
                 document.getElementById('wajib_belanja_liability_account_id').value = settings.wajib_belanja_liability_account_id;
+            }
+            if (settings.voucher_liability_account_id) {
+                document.getElementById('voucher_liability_account_id').value = settings.voucher_liability_account_id;
             }
             if (settings.sales_discount_account_id) {
                 document.getElementById('sales_discount_account_id').value = settings.sales_discount_account_id;

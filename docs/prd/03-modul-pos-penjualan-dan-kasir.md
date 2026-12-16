@@ -27,8 +27,9 @@ Modul POS Penjualan adalah antarmuka garda depan kasir toko sekolah untuk melaya
 3. **Multi-Metode Pembayaran (Split Payment):**
    - **Tunai (Cash):** Menghitung uang diterima dan kembalian otomatis.
    - **Saldo Wajib Belanja (WB):** Memotong saldo simpanan belanja anggota langsung dari sistem.
+   - **Voucher (`voucher` / `bayar_voucher`):** Memotong saldo akun penampungan/voucher anggota (`voucher_liability_account_id` yang dikonfigurasi di Pengaturan Akuntansi, default `2-2200 Hutang Voucher`) saat anggota berbelanja menggunakan voucher. Mendukung **split payment** (kombinasi Voucher + Tunai/Transfer/QRIS/Saldo WB), **wajib pilih Anggota** untuk audit, tampilan sisa saldo di kasir, dan validasi penolakan otomatis jika saldo habis atau tidak mencukupi.
    - **QRIS / Transfer Bank:** Memilih akun bank penerima.
-   - **Kombinasi (Split Payment):** Contoh: Total belanja Rp 50.000 dibayar Saldo WB Rp 30.000 + Tunai Rp 20.000.
+   - **Kombinasi (Split Payment):** Contoh: Total belanja Rp 50.000 dibayar Saldo WB/Voucher Rp 30.000 + Tunai Rp 20.000.
 4. **Auto-Detect Kurang Bayar (Auto Piutang Anggota):**
    - Jika total pembayaran anggota (Tunai + Saldo WB) lebih kecil dari total belanja, sistem secara cerdas mendeteksi selisihnya dan mencatatnya sebagai **Piutang Anggota** (bukan error atau salah catat kas).
 5. **Pencetakan Struk Fleksibel:**

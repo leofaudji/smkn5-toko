@@ -22,8 +22,8 @@ try {
                 p.customer_name,
                 a.nomor_anggota,
                 SUM(p.total) as total_kredit,
-                SUM(p.bayar + p.bayar_wb) as total_bayar,
-                SUM(p.total - p.bayar - p.bayar_wb) as sisa_hutang
+                SUM(p.bayar + p.bayar_wb + p.bayar_voucher) as total_bayar,
+                SUM(p.total - p.bayar - p.bayar_wb - p.bayar_voucher) as sisa_hutang
             FROM penjualan p
             LEFT JOIN anggota a ON p.customer_id = a.id
             WHERE p.payment_method = 'hutang' 
@@ -54,9 +54,9 @@ try {
         $anggota = stmt_fetch_assoc($stmt_bal);
         $stmt_bal->close();
 
-        $sql = "SELECT id, nomor_referensi, tanggal_penjualan, total, bayar, bayar_wb, (total - bayar - bayar_wb) as sisa 
+        $sql = "SELECT id, nomor_referensi, tanggal_penjualan, total, bayar, bayar_wb, bayar_voucher, (total - bayar - bayar_wb - bayar_voucher) as sisa 
                 FROM penjualan 
-                WHERE customer_id = ? AND payment_method = 'hutang' AND (total - bayar - bayar_wb) > 0 AND status = 'completed'
+                WHERE customer_id = ? AND payment_method = 'hutang' AND (total - bayar - bayar_wb - bayar_voucher) > 0 AND status = 'completed'
                 ORDER BY tanggal_penjualan ASC";
 
         $stmt = $conn->prepare($sql);
@@ -109,8 +109,8 @@ try {
         }
 
         // Ambil faktur yang belum lunas (FIFO)
-        $sql = "SELECT id, nomor_referensi, total, bayar, bayar_wb FROM penjualan 
-                WHERE customer_id = ? AND payment_method = 'hutang' AND (total - bayar - bayar_wb) > 0 AND status = 'completed'
+        $sql = "SELECT id, nomor_referensi, total, bayar, bayar_wb, bayar_voucher FROM penjualan 
+                WHERE customer_id = ? AND payment_method = 'hutang' AND (total - bayar - bayar_wb - bayar_voucher) > 0 AND status = 'completed'
                 ORDER BY tanggal_penjualan ASC";
         $stmt = $conn->prepare($sql);
         $stmt->bind_param('i', $customer_id);
@@ -140,7 +140,7 @@ try {
             if ($remaining_payment <= 0)
                 break;
 
-            $sisa_tagihan = $inv['total'] - $inv['bayar'] - $inv['bayar_wb'];
+            $sisa_tagihan = $inv['total'] - $inv['bayar'] - $inv['bayar_wb'] - $inv['bayar_voucher'];
             $bayar_ini = min($remaining_payment, $sisa_tagihan);
             $zero = 0;
 
