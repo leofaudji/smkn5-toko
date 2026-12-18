@@ -27,9 +27,11 @@ function findAccountId(mysqli $db, string $kode): ?int
     $stmt = $db->prepare("SELECT id FROM accounts WHERE kode_akun = ? LIMIT 1");
     $stmt->bind_param('s', $kode);
     $stmt->execute();
-    $res = $stmt->get_result()->fetch_assoc();
+    $stmt->bind_result($id);
+    $found = $stmt->fetch();
+    $result = $found ? (int)$id : null;
     $stmt->close();
-    return $res ? (int)$res['id'] : null;
+    return $result;
 }
 
 echo $dryRun ? "[DRY-RUN MODE - TIDAK ADA PERUBAHAN KE DB]\n" : "[PRODUCTION EXECUTION MODE]\n";
@@ -91,12 +93,16 @@ try {
     // 2. Cari semua transaksi/jurnal pada 4-1600 (atau 2-2300 khusus sembako/RAT) di tahun 2026
     $sourceAccs = array_filter([$pendapatanUspId, $penampunganId]);
     $inSrc = implode(',', $sourceAccs);
-    $rowsToMove = $db->query(
+    $rowsToMoveResult = $db->query(
         "SELECT DISTINCT ref_type, ref_id, nomor_referensi, tanggal, account_id, kredit, debit, keterangan
          FROM general_ledger
          WHERE account_id IN ($inSrc) AND tanggal BETWEEN '2026-01-01' AND '2026-12-31'
          ORDER BY tanggal, ref_id"
-    )->fetch_all(MYSQLI_ASSOC);
+    );
+    $rowsToMove = [];
+    while ($row = $rowsToMoveResult->fetch_assoc()) {
+        $rowsToMove[] = $row;
+    }
 
     $moveToVoucher = [];
     $moveToUsp     = [];
